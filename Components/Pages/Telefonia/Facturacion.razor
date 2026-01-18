@@ -1,0 +1,68 @@
+﻿@page "/facturacion"
+@inject ISAPCompanyService SAPCompanyService
+@inject ISAPOCRDService SAPOCRDservice
+@inject ISnackbar Snackbar
+<ButtonBack />
+<MudGrid>
+    <MudItem sm="12" xs="12">
+        <div style="display:flex;justify-content:center">
+            <MudToggleGroup T="string" Outlined="@true" SelectionMode="SelectionMode.SingleSelection"
+            @bind-Value="_valueToggle"
+            Delimiters="@true" Size="@Size.Medium" Color="@Color.Dark" Rounded="@true" CheckMark="@true" FixedContent="@false" Style="width: 40rem">
+                <MudToggleItem Value="@("Facturación")" Text="Facturación" Style="border-radius:unset" />
+                <MudToggleItem Value="@("Facturación Anticipo")" Text="Facturación Anticipo" Style="border-radius:unset" />
+                <MudToggleItem Value="@("Facturación Show Room")" Text="Facturación Show Room" Style="border-radius:unset" />
+            </MudToggleGroup>
+        </div>
+    </MudItem>
+</MudGrid>
+<MudContainer MaxWidth="MaxWidth.ExtraLarge">
+    @if (_buscar && (_valueToggle == "Facturación" || _valueToggle == "Facturación Anticipo"))
+    {
+        <MudTextField Immediate="true" Margin="Margin.Normal" Class="d-flex" Style="min-width:700px" @bind-Value="_ot" HelperText="Buscar por Nro. de OT" Label="Nro. OT" Variant="Variant.Outlined" Adornment="Adornment.End" OnAdornmentClick="buscarOT" AdornmentIcon="@Icons.Material.Filled.Search" />
+    }
+
+    <EditForm Model="_documento">
+        <MudGrid>
+            <MudItem sm="12" xs="6" lg="6">
+                <MudTextField @bind-Value="_documento.LicTradNum" Label="RUC/CI" Variant="Variant.Outlined" OnBlur="BuscarCliente" />
+            </MudItem>
+            <MudItem sm="12" xs="6" lg="6">
+                <MudTextField @bind-Value="_documento.CardName" Label="Nombres y Apellidos" Disabled="true" Variant="Variant.Outlined" />
+            </MudItem>
+        </MudGrid>
+    </EditForm>
+</MudContainer>
+
+
+@code {
+    private string _valueToggle { get; set; }
+    private bool _buscar { get; set; } = true;
+    private int _ot { get; set; }
+    private SAPDocumentoModel _documento { get; set; } = new();
+    protected override async Task OnInitializedAsync()
+    {
+        _valueToggle = "Facturación";
+    }
+
+    private async Task<string> buscarOT()
+    {
+        return await Task.FromResult("ok");
+    }
+
+    private async Task BuscarCliente()
+    {
+
+        var _cliente = await SAPOCRDservice.GetCliente(SAPCompanyService.GetCompany().company, $"C{_documento.LicTradNum}");
+        if (!String.IsNullOrEmpty(_cliente.CardCode))
+        {
+            _documento.CardName = _cliente.CardName;
+        }
+        else
+        {
+            _documento.CardName = "";
+            Snackbar.Add("No se pudo encontrar el cliente", Severity.Warning);
+        }
+
+    }
+}

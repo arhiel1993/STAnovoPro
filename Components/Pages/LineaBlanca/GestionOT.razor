@@ -1,0 +1,2539 @@
+﻿@page "/gestionot"
+@using SAPbobsCOM
+@inject NavigationManager Navigation
+@inject ISAPCompanyService SAPCompanyService
+@inject ISAPUtilsService SAPUtils
+@inject ISAPOSCLService SAPOSCL
+@inject ISAPOCLGService SAPOCLG
+@inject ISAPOCRDService SAPOCRD
+@inject ISAPOWTQService SAPOWTQ
+@inject ISAPOWTRService SAPOWTR
+@inject ISAPOQUTService SAPOQUT
+@inject ISAPORDRService SAPORDR
+@inject ISAPOINVService SAPOINV
+@inject ISAPODLNService SAPODLN
+@inject ISnackbar Snackbar
+@using MudBlazor.Extensions
+@using MudExtensions.Utilities
+@using System.ComponentModel.DataAnnotations
+@inject Blazored.LocalStorage.ILocalStorageService localStorage
+
+
+
+<MudGrid Class="cursor-default" Style="transition: all 0.5s ease;">
+
+    @if (_buscar)
+    {
+        <MudItem sm="12" xs="12">
+
+
+            <div style="display:flex;justify-content: space-between">
+                <ButtonBack />
+                <MudTextField Immediate="true" Margin="Margin.Normal" Class="d-flex" Style="min-width:700px" @bind-Value="_ot" HelperText="Buscar por Nro. de OT" Label="Nro. OT" Variant="Variant.Outlined" Adornment="Adornment.End" OnAdornmentClick="buscarOT" AdornmentIcon="@Icons.Material.Filled.Search" />
+                <MudTooltip Text="Crear nueva OT" Arrow="true" Placement="Placement.Right">
+                    <MudIconButton OnClick="CrearOT" Size="Size.Small" Style="padding:17px; margin:17px;top:-1px" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.Add"></MudIconButton>
+                </MudTooltip>
+            </div>
+
+        </MudItem>
+
+    }
+    else
+    {
+        <MudItem xs="12" sm="10" Class="@(_showTimeLine == true ? "":"d-flex align-center")" Style="transition: all 0.5s ease;">
+
+            <ButtonBack />
+            @* <MudItem sm="@(_showTimeLine == true ? 6:12)" xs="12" sm="8" Class="@(_showTimeLine == true ? "":"d-flex align-center")" Style="transition: all 0.5s ease;"> *@
+            @if (_oscl.Status != -1)
+            {
+                @if (!_cargaInicial)
+                {
+
+                    <MudStepperExtended @ref="_stepper" Class="mud-width-full" ContentStyle="min-height: 400px; min-width:800px" Linear="true" Vertical="false" Color="Color.Dark" Variant="Variant.Outlined"
+                                        Animation="_animation" ShowPreviousButton="false" ShowNextButton="_showNextButton" ShowSkipButton="false"
+                                        ShowStepResultIndicator="_showStepResultIndicator" HeaderBadgeView="_headerBadgeView"
+                                        HeaderTextView="_headerTextView" PreventStepChangeAsync="new Func<StepChangeDirection, int, Task<bool>>(CheckChange)" LocalizedStrings="GetLocalizedStrings()"
+                                        MobileView="_mobileView" IconActionButtons="_iconActionButtons" Loading="_loading" HeaderSize="_headerSize"
+                                        StepperActionsJustify="_stepperActionsJustify">
+
+                        <ChildContent>
+                            <div style="display:flex; justify-content:space-between; margin-left:10px;margin-right:10px">
+                                <MudButton Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Help" Color="Color.Dark">Ayuda</MudButton>
+
+                                @* <MudTooltip Text="Ciclo de Vida" Arrow="true" Placement="Placement.Right">
+                    <MudIconButton OnClick="OpenTimeLine" Size="Size.Medium" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.Timeline"></MudIconButton>
+                    </MudTooltip> *@
+                            </div>
+
+
+                            <MudStepExtended Icon="@Icons.Material.Filled.Approval" Style="transition: all 0.s ease; " Title="Nueva OT">
+                                <ChildContent>
+                                    <MudForm @ref="_formNuevaOT" Model="@_oscl">
+                                        <MudGrid>
+                                            <MudItem sm="12">
+                                                <MudTextField T="string" Label="Nombre Cliente" Required="true" RequiredError="El Campo es Obligatorio" Margin="_margin" @bind-Value="_oscl.U_NombreClienteLB" Variant="Variant.Outlined" />
+                                                <div style="display:flex; justify-content:space-between">
+                                                    <MudTextField T="string" Label="Número de Contacto" @bind-Value="_oscl.U_NroContactoLB" Margin="_margin" Variant="Variant.Outlined" Required="true" RequiredError="El Campo es Obligatorio" />
+                                                    <MudSelect Margin="Margin.Normal" T="string" Label="Marca" @bind-Value="_oscl.U_MarcaLB" Required="true" RequiredError="El Campo es Obligatorio" AdornmentColor="Color.Dark" Variant="Variant.Outlined">
+                                                        <MudSelectItem Value="@("1")">Samsung</MudSelectItem>
+                                                        <MudSelectItem Value="@("2")">LG</MudSelectItem>
+                                                        <MudSelectItem Value="@("3")">Continental</MudSelectItem>
+                                                        <MudSelectItem Value="@("4")">BGH</MudSelectItem>
+                                                        <MudSelectItem Value="@("5")">Electrolux</MudSelectItem>
+                                                        <MudSelectItem Value="@("6")">Otra Marca</MudSelectItem>
+                                                    </MudSelect>
+
+
+
+                                                </div>
+                                                <div style="display:flex; justify-content:space-between">
+                                                    <MudSelect Margin="Margin.Normal" T="string" Label="Canal" @bind-Value="_oscl.U_CanalLB" Required="true" RequiredError="El Campo es Obligatorio" AdornmentColor="Color.Dark" Variant="Variant.Outlined">
+                                                        <MudSelectItem Value="@("1")">CC-Samsung</MudSelectItem>
+                                                        <MudSelectItem Value="@("2")">TK</MudSelectItem>
+                                                        <MudSelectItem Value="@("3")">Front</MudSelectItem>
+                                                        <MudSelectItem Value="@("4")">Llamada</MudSelectItem>
+                                                        <MudSelectItem Value="@("5")">Correo</MudSelectItem>
+                                                        <MudSelectItem Value="@("6")">WhatsApp</MudSelectItem>
+                                                    </MudSelect>
+                                                    @if (_oscl.U_MarcaLB == "1" && _oscl.U_CanalLB != "1")
+                                                    {
+                                                        <MudCheckBox @bind-Value="_derivarCC" Size="Size.Medium" Style="display:flex;justify-content:center">Derivar a Contact Center</MudCheckBox>
+
+                                                    }
+
+
+                                                </div>
+                                                <div style="display:flex; justify-content:space-between">
+                                                    <MudSelect Margin="Margin.Normal" T="string" Label="Área" @bind-Value="_oscl.U_AREA" Required="true" RequiredError="El Campo es Obligatorio" AdornmentColor="Color.Dark" Variant="Variant.Outlined">
+                                                        @foreach (var a in _areas)
+                                                        {
+                                                            <MudSelectItem Value="@(a.Code)">@a.Name</MudSelectItem>
+                                                        }
+
+                                                    </MudSelect>
+                                                    <MudAutocomplete Margin="Margin.Normal" AdornmentColor="Color.Dark" T="SAPTerminalModelLB" Label="Modelo" @bind-Value="@_modeloSeleccionado" Variant="Variant.Outlined"
+                                                                     SearchFunc="@SearchModelo" ToStringFunc="@(e=> e==null?null : $"{e.Code} ({e.Name})")" />
+                                                </div>
+                                                <div style="display:flex; justify-content:space-between">
+                                                    <MudSelect Margin="Margin.Normal" T="int" Label="Ciudad" @bind-Value="_oscl.BPTerrit" Required="true" RequiredError="El Campo es Obligatorio" AdornmentColor="Color.Dark" Variant="Variant.Outlined">
+                                                        @foreach (var c in _ciudades)
+                                                        {
+                                                            <MudSelectItem Value="@(c.territryID)">@c.descript</MudSelectItem>
+                                                        }
+
+                                                    </MudSelect>
+                                                    <MudTextField T="string" Label="Nro de Serie" Margin="_margin" @bind-Value="_oscl.U_serial" Variant="Variant.Outlined" />
+
+
+                                                </div>
+
+                                                @if (_oscl.U_MarcaLB == "1" && _oscl.U_CanalLB == "1")
+                                                {
+                                                    <MudTextField T="string" Label="Nro. Orden de Servicio" Required="@(_oscl.U_MarcaLB == "1" && _oscl.U_CanalLB =="1" ? true : false)" @bind-Value="_oscl.U_TRACKING" RequiredError="El Campo es Obligatorio" Margin="_margin" Variant="Variant.Outlined" />
+
+
+                                                }
+
+                                                <MudSelect Margin="Margin.Normal" T="int" Label="Propietario" @bind-Value="_oscl.U_TecnicoTriageLB" Required="true" RequiredError="El Campo es Obligatorio" AdornmentColor="Color.Dark" Variant="Variant.Outlined">
+                                                    @foreach (var t in _tecnicosTriage)
+                                                    {
+                                                        <MudSelectItem Value="@(t.USERID)">@t.U_NAME</MudSelectItem>
+                                                    }
+
+                                                </MudSelect>
+                                                <MudTextField T="string" Label="Declaración del Cliente" Lines="5" @bind-Value="@_oscl.descrption" Required="true" RequiredError="El Campo es Obligatorio" Margin="_margin" Variant="Variant.Outlined" />
+
+
+                                            </MudItem>
+                                        </MudGrid>
+
+                                    </MudForm>
+
+                                </ChildContent>
+
+                            </MudStepExtended>
+
+                            <MudStepExtended Title="Confirmación Datos Cliente" Icon="@Icons.Material.Filled.Person">
+                                <ChildContent>
+                                    <MudForm @ref="_formConfirmacionDatosClientes" Model="@confirmacionClienteModel">
+                                        <MudGrid>
+                                            <MudItem sm="12">
+
+                                                @* <MudPaper Style="margin:10px; padding:10px">
+                                    <MudText>Acciones Rápidas</MudText>
+                                    <div style="display:flex; justify-content:flex-start">
+                                    <MudButton>Cliente No Responde</MudButton>
+                                    </div>
+                                    </MudPaper> *@
+                                                <MudTextField T="int" Label="Número de Orden Trabajo" Disabled="true" @bind-Value="confirmacionClienteModel.callID" Margin="_margin" Variant="Variant.Outlined" Required="true" RequiredError="El Campo es Obligatorio" />
+
+                                                <div style="display:flex; justify-content:space-between">
+                                                    <MudTextField T="string" Label="CI/RUC" @bind-Value="confirmacionClienteModel.CIRUC" Margin="_margin" Variant="Variant.Outlined" Required="true" RequiredError="El Campo es Obligatorio" />
+                                                    <MudTextField T="string" Label="Nombre Cliente" @bind-Value="confirmacionClienteModel.NombreCliente" Margin="_margin" Variant="Variant.Outlined" Required="true" RequiredError="El Campo es Obligatorio" />
+
+                                                </div>
+
+                                                <MudTextField T="string" Label="Dirección" @bind-Value="confirmacionClienteModel.Direccion" Lines="2" Margin="_margin" Variant="Variant.Outlined"
+                                                              Required="true" RequiredError="El Campo es Obligatorio" AdornmentIcon="@Icons.Material.Filled.Map" Adornment="Adornment.End" OnAdornmentClick="OpenLocationPicker" />
+
+                                                <div style="display:flex; justify-content:space-between">
+                                                    <MudTextField T="string" Label="Geolocalización" @bind-Value="confirmacionClienteModel.Geolocalizacion" Margin="_margin" Variant="Variant.Outlined" Required="true" RequiredError="El Campo es Obligatorio" />
+                                                </div>
+                                                <div style="display:flex; justify-content:space-between">
+                                                    <MudTextField T="string" Label="Correo" @bind-Value="confirmacionClienteModel.Correo" Validation="@(new EmailAddressAttribute() {ErrorMessage = "El email es inválido"})" Margin="_margin" Variant="Variant.Outlined" Required="true" RequiredError="El Campo es Obligatorio" />
+                                                    <MudTextField T="string" Label="Teléfono" @bind-Value="confirmacionClienteModel.Telefono" Margin="_margin" Variant="Variant.Outlined" Required="true" RequiredError="El Campo es Obligatorio" />
+                                                </div>
+
+
+                                            </MudItem>
+                                        </MudGrid>
+
+                                    </MudForm>
+
+                                </ChildContent>
+                            </MudStepExtended>
+                            <MudStepExtended Title="Asignación de Partes" Icon="@Icons.Material.Filled.Assignment" Optional="true">
+                                <ChildContent>
+                                    <MudForm @ref="_formAsignacionPartes" Model="@asignacionPartesModel">
+                                        <MudGrid>
+                                            <MudItem sm="12">
+                                                @*  <div style="display:flex; justify-content:space-between">
+                                    <MudTextField T="int" Label="Número de OT" Disabled="true" @bind-Value="asignacionPartesModel.callID" Margin="_margin" Variant="Variant.Outlined" Required="true" RequiredError="El Campo es Obligatorio" />
+                                    <MudTextField T="string" Label="Modelo" Disabled="true" @bind-Value="asignacionPartesModel.Terminal" Margin="_margin" Variant="Variant.Outlined" Required="true" RequiredError="El Campo es Obligatorio" />
+
+
+                                    </div> *@
+                                                <div style="display:flex; justify-content:space-between">
+                                                    <MudSelect Margin="Margin.Normal" T="int" Label="Técnico de Campo" @bind-Value="asignacionPartesModel.U_TecnicoCampoLB" Required="true" RequiredError="El Campo es Obligatorio" AdornmentColor="Color.Dark" Variant="Variant.Outlined">
+                                                        @foreach (var t in _tecnicos)
+                                                        {
+                                                            <MudSelectItem Value="@(t.USERID)">@t.U_NAME</MudSelectItem>
+
+                                                        }
+
+                                                    </MudSelect>
+
+                                                </div>
+                                                <div style="display:flex; justify-content:space-between">
+                                                    <MudDatePicker PickerVariant="PickerVariant.Dialog" Required="true" Margin="Margin.Normal" Variant="Variant.Outlined" @bind-Date="_FechaVisita" Label="Fecha Primera Visita" ShowToolbar="false" HelperText="Seleccionar Fecha" />
+                                                    <MudTimePicker PickerVariant="PickerVariant.Dialog" Required="true" Margin="Margin.Normal" Variant="Variant.Outlined" Label="Hora Primera Visita" Editable="true" ShowToolbar="false" @bind-Time="_time" />
+
+                                                </div>
+                                                <div style="display:flex; justify-content:space-between">
+                                                    <MudTextField T="string" Label="Comentarios" Lines="3" @bind-Value="asignacionPartesModel.Comentarios" Margin="_margin" Variant="Variant.Outlined"></MudTextField>
+                                                </div>
+                                                <MudTable Items="@_articulosSeleccionados" T="SAPArticulosModelLB" FixedHeader="@true"
+                                                          SelectionChangeable="true" Dense="true" @bind-SelectedItems="selectedItems" SelectOnRowClick="false"
+                                                          Bordered="false" Elevation="0" FixedFooter="@false" Height="@(true || true ? "400px":"")" MultiSelection="true">
+                                                    <ToolBarContent>
+                                                        <MudButton OnClick="OpenModalArticulos" Variant="Variant.Outlined">Agregar artículos</MudButton>
+
+                                                        <MudSpacer />
+                                                        <MudButton OnClick="BorrarArticulos" Variant="Variant.Filled">Borrar Artículo(s)</MudButton>
+
+                                                    </ToolBarContent>
+                                                    <HeaderContent>
+                                                        <MudTh>Código</MudTh>
+                                                        <MudTh>Descripción</MudTh>
+                                                        <MudTh>Cantidad</MudTh>
+                                                        <MudTh>Stock</MudTh>
+                                                    </HeaderContent>
+                                                    <RowTemplate>
+                                                        <MudTd DataLabel="Código">@context.ItemCode</MudTd>
+                                                        <MudTd DataLabel="Descripción">@context.ItemName</MudTd>
+                                                        <MudTd DataLabel="Cantidad">@context.Quantity</MudTd>
+                                                        <MudTd DataLabel="Stock">@context.OnHand</MudTd>
+                                                    </RowTemplate>
+                                                    <RowEditingTemplate>
+                                                        <MudTd DataLabel="Código">@context.ItemCode</MudTd>
+                                                        <MudTd DataLabel="Descripción">@context.ItemName</MudTd>
+                                                        <MudTd DataLabel="Cantidad">
+                                                            <MudNumericField Style="border:unset" @bind-Value="context.Quantity" Required Min="1" />
+                                                        </MudTd>
+                                                        <MudTd DataLabel="Stock">@context.OnHand</MudTd>
+
+                                                    </RowEditingTemplate>
+                                                    <PagerContent>
+                                                        <MudTablePager PageSizeOptions="new int[]{50, 100}" />
+                                                    </PagerContent>
+                                                </MudTable>
+
+                                            </MudItem>
+                                        </MudGrid>
+
+                                    </MudForm>
+
+                                </ChildContent>
+                            </MudStepExtended>
+                            <MudStepExtended Title="Traslado de Repuestos" Icon="@Icons.Material.Filled.Outbox" Optional="true">
+                                <ChildContent>
+                                    <MudForm @ref="_formTrasladoRepuestos" Model="@trasladoRepuestosModel">
+                                       
+                                        <div class="row">
+                                            <MudButton OnClick="@(()=>CambiarRazonOT("PDR"))" style="margin-right:10px" Variant="Variant.Outlined">Confirmar Pendiente de Repuesto</MudButton>
+                                        </div>
+
+
+
+
+
+                                        <MudGrid>
+                                            <MudItem sm="12">
+                                                @*   <div style="display:flex; justify-content:space-between">
+                                    <MudTextField T="int" Label="Número de OT" Disabled="true" @bind-Value="trasladoRepuestosModel.callID" Margin="_margin" Variant="Variant.Outlined" Required="true" RequiredError="El Campo es Obligatorio" />
+                                    <MudTextField T="string" Label="Modelo" Disabled="true" @bind-Value="trasladoRepuestosModel.Terminal" Margin="_margin" Variant="Variant.Outlined" Required="true" RequiredError="El Campo es Obligatorio" />
+                                    </div> *@
+                                                <MudTable Items="@_owtq.Lines" T="SAPWTQ1" FixedHeader="@true" Style="margin-top:10px"
+                                                          SelectionChangeable="true" Dense="true"
+                                                          Bordered="false" Elevation="0" FixedFooter="@false" Height="@(true || true ? "400px":"")">
+                                                    <HeaderContent>
+                                                        <MudTh>Código</MudTh>
+                                                        <MudTh>Descripción</MudTh>
+                                                        <MudTh>Cantidad</MudTh>
+                                                        <MudTh>Stock</MudTh>
+                                                    </HeaderContent>
+                                                    <RowTemplate>
+                                                        <MudTd DataLabel="Código">@context.ItemCode</MudTd>
+                                                        <MudTd DataLabel="Descripción">@context.Dscription</MudTd>
+                                                        <MudTd DataLabel="Cantidad">@context.Quantity</MudTd>
+                                                        <MudTd DataLabel="Stock">@context.OnHand</MudTd>
+                                                    </RowTemplate>
+                                                    @*  <PagerContent>
+                                        <MudTablePager PageSizeOptions="new int[]{50, 100}" />
+                                        </PagerContent> *@
+                                                </MudTable>
+                                            </MudItem>
+                                        </MudGrid>
+
+                                    </MudForm>
+
+                                </ChildContent>
+                            </MudStepExtended>
+
+                            <MudStepExtended Title="Recepción de Repuestos" Icon="@Icons.Material.Filled.Checklist" Optional="true">
+                                <ChildContent>
+                                    <MudForm @ref="_formRecepciónRepuestos" Model="@recepcionRepuestosModel">
+                                        <MudGrid>
+                                            <MudItem sm="12">
+                                                @*    <div style="display:flex; justify-content:space-between">
+                                    <MudTextField T="int" Label="Número de OT" Disabled="true" @bind-Value="recepcionRepuestosModel.callID" Margin="_margin" Variant="Variant.Outlined" Required="true" RequiredError="El Campo es Obligatorio" />
+                                    <MudTextField T="string" Label="Modelo" Disabled="true" @bind-Value="recepcionRepuestosModel.Terminal" Margin="_margin" Variant="Variant.Outlined" Required="true" RequiredError="El Campo es Obligatorio" />
+
+                                    </div> *@
+                                                <div style="display:flex; justify-content:space-between">
+                                                    <MudTextField T="string" Label="Depósito Origen" Disabled="true" @bind-Value="recepcionRepuestosModel.DepositoOrigen" Margin="_margin" Variant="Variant.Outlined" Required="true" RequiredError="El Campo es Obligatorio" />
+                                                    <MudSelect Margin="_margin" T="string" Label="Depósito Técnico" @bind-Value="recepcionRepuestosModel.DepositoTecnico" Required="true" RequiredError="El Campo es Obligatorio" AdornmentColor="Color.Dark" Variant="Variant.Outlined">
+                                                        @foreach (var t in _tecnicos)
+                                                        {
+                                                            <MudSelectItem Value="@(t.WhsCode)">@t.WhsCode</MudSelectItem>
+
+                                                        }
+
+                                                    </MudSelect>
+
+                                                    @* <MudTextField T="string" Label="Depósito Técnico" Disabled="true" @bind-Value="recepcionRepuestosModel.DepositoTecnico" Margin="_margin" Variant="Variant.Outlined" Required="true" RequiredError="El Campo es Obligatorio" /> *@
+
+                                                </div>
+                                                <MudTable Items="@_owtr.Lines" T="SAPWTR1" FixedHeader="@true"
+                                                          SelectionChangeable="true" Dense="true"
+                                                          Bordered="false" Elevation="0" FixedFooter="@false" Height="@(true || true ? "400px":"")">
+                                                    <HeaderContent>
+                                                        <MudTh>Código</MudTh>
+                                                        <MudTh>Descripción</MudTh>
+                                                        <MudTh>Cantidad</MudTh>
+                                                        <MudTh>Stock</MudTh>
+                                                    </HeaderContent>
+                                                    <RowTemplate>
+                                                        <MudTd DataLabel="Código">@context.ItemCode</MudTd>
+                                                        <MudTd DataLabel="Descripción">@context.Dscription</MudTd>
+                                                        <MudTd DataLabel="Cantidad">@context.Quantity</MudTd>
+                                                        <MudTd DataLabel="Stock">@context.OnHand</MudTd>
+                                                    </RowTemplate>
+                                                    @*   <PagerContent>
+                                        <MudTablePager PageSizeOptions="new int[]{50, 100}" />
+                                        </PagerContent> *@
+                                                </MudTable>
+                                            </MudItem>
+                                        </MudGrid>
+
+                                    </MudForm>
+
+                                </ChildContent>
+                            </MudStepExtended>
+                            <MudStepExtended Title="Presupuesto" Icon="@Icons.Material.Filled.RequestPage">
+                                <ChildContent>
+                                    <MudForm @ref="_formPresupuesto" Model="@presupuestoModel">
+                                        <MudGrid>
+                                            <MudItem sm="12">
+                                                <div style="display:flex; justify-content:space-between">
+                                                    <MudTextField T="string" Label="Código Cliente" Disabled="true" @bind-Value="presupuestoModel.CodigoCliente" Margin="_margin" Variant="Variant.Outlined" Required="true" RequiredError="El Campo es Obligatorio" />
+                                                    <MudSpacer />
+                                                    <MudTextField T="string" Label="Nombre Cliente" Disabled="true" @bind-Value="presupuestoModel.NombreCliente" Margin="_margin" Variant="Variant.Outlined" Required="true" RequiredError="El Campo es Obligatorio" />
+
+                                                </div>
+                                                <MudTextField T="string" Label="Comentarios" Lines="3" @bind-Value="presupuestoModel.Comentarios" Margin="_margin" Variant="Variant.Outlined"></MudTextField>
+                                                <MudSelect Margin="Margin.Normal" T="string" Label="Garantías" @bind-Value="presupuestoModel.U_GTIA_PERITAJE" Required="true" RequiredError="El Campo es Obligatorio" AdornmentColor="Color.Dark" Variant="Variant.Outlined">
+                                                    @foreach (var g in _garantias)
+                                                    {
+                                                        <MudSelectItem Value="@(g.Code)">@g.Name</MudSelectItem>
+
+                                                    }
+
+                                                </MudSelect>
+                                                <MudTable Items="@_articulosSeleccionados" T="SAPArticulosModelLB" FixedHeader="@true"
+                                                          SelectionChangeable="true" Dense="true" @bind-SelectedItems="selectedItemsPresupuesto" SelectOnRowClick="false"
+                                                          Bordered="false" Elevation="0" FixedFooter="@false" Height="@(true || true ? "400px":"")" MultiSelection="true">
+                                                    <ToolBarContent>
+                                                        <MudButton OnClick="OpenModalArticulos" style="margin-right:10px" Variant="Variant.Outlined">Agregar artículos</MudButton>
+                                                        <MudButton OnClick="OpenModalManoDeObra" Variant="Variant.Outlined">Agregar Mano de Obra</MudButton>
+                                                        <MudSpacer />
+                                                        <MudButton OnClick="BorrarArticulosPresupuesto" Variant="Variant.Filled">Borrar Artículo(s)</MudButton>
+
+                                                    </ToolBarContent>
+                                                    <HeaderContent>
+                                                        <MudTh>Código</MudTh>
+                                                        <MudTh>Descripción</MudTh>
+                                                        <MudTh>Cantidad</MudTh>
+                                                        <MudTh>Stock</MudTh>
+                                                    </HeaderContent>
+                                                    <RowTemplate>
+                                                        <MudTd DataLabel="Código">@context.ItemCode</MudTd>
+                                                        <MudTd DataLabel="Descripción">@context.ItemName</MudTd>
+                                                        <MudTd DataLabel="Cantidad">@context.Quantity</MudTd>
+                                                        <MudTd DataLabel="Stock">@context.OnHand</MudTd>
+                                                    </RowTemplate>
+                                                    <RowEditingTemplate>
+                                                        <MudTd DataLabel="Código">@context.ItemCode</MudTd>
+                                                        <MudTd DataLabel="Descripción">@context.ItemName</MudTd>
+                                                        <MudTd DataLabel="Cantidad">
+                                                            <MudNumericField Style="border:unset" @bind-Value="context.Quantity" Required Min="1" />
+                                                        </MudTd>
+                                                        <MudTd DataLabel="Stock">@context.OnHand</MudTd>
+
+                                                    </RowEditingTemplate>
+                                                    <PagerContent>
+                                                        <MudTablePager PageSizeOptions="new int[]{50, 100}" />
+                                                    </PagerContent>
+                                                    <EditButtonContent Context="button">
+                                                        <MudIconButton Size="@Size.Small" Icon="@Icons.Material.Outlined.Edit" Class="pa-0" OnClick="@button.ButtonAction" Disabled="@button.ButtonDisabled" />
+                                                    </EditButtonContent>
+                                                </MudTable>
+
+
+                                            </MudItem>
+                                        </MudGrid>
+
+                                    </MudForm>
+
+                                </ChildContent>
+                            </MudStepExtended>
+                            <MudStepExtended Title="Reparación/Resolución" Icon="@Icons.Material.Filled.Construction">
+                                <ChildContent>
+                                    <MudForm @ref="_formReparacionResolucion" Model="@ordenDeVentaModel">
+                                        <MudGrid>
+                                            <MudItem sm="12">
+                                                <div style="display:flex; justify-content:space-between">
+                                                    <MudSelect Margin="Margin.Normal" T="string" Label="Estado Reparación" @bind-Value="ordenDeVentaModel.U_ESTADOREPARACION" Required="true" RequiredError="El Campo es Obligatorio" AdornmentColor="Color.Dark" Variant="Variant.Outlined">
+                                                        @foreach (var e in _estadosReparacion)
+                                                        {
+                                                            <MudSelectItem Value="@(e.Code)">@e.Name</MudSelectItem>
+
+                                                        }
+
+                                                    </MudSelect>
+                                                    <MudSelect Margin="Margin.Normal" T="string" Label="Resolución" @bind-Value="ordenDeVentaModel.U_RESOLUCION" Required="true" RequiredError="El Campo es Obligatorio" AdornmentColor="Color.Dark" Variant="Variant.Outlined">
+                                                        @foreach (var u in _resoluciones)
+                                                        {
+                                                            <MudSelectItem Value="@(u.Code)">@u.Name</MudSelectItem>
+
+                                                        }
+                                                    </MudSelect>
+                                                </div>
+                                                <MudTextField T="string" Label="Comentarios" Lines="3" @bind-Value="ordenDeVentaModel.Comentarios" Margin="_margin" Variant="Variant.Outlined"></MudTextField>
+
+                                                <MudTable Items="@_articulosSeleccionados" T="SAPArticulosModelLB" FixedHeader="@true"
+                                                          SelectionChangeable="true" Dense="true"
+                                                          Bordered="false" Elevation="0" FixedFooter="@false" Height="@(true || true ? "400px":"")" MultiSelection="false">
+                                                    @*   <ToolBarContent>
+                                        <MudButton OnClick="OpenModalArticulos" Variant="Variant.Outlined">Agregar artículos</MudButton>
+
+                                        <MudSpacer />
+                                        <MudButton OnClick="BorrarArticulos" Variant="Variant.Filled">Borrar Artículo(s)</MudButton>
+
+                                        </ToolBarContent> *@
+                                                    <HeaderContent>
+                                                        <MudTh>Código</MudTh>
+                                                        <MudTh>Descripción</MudTh>
+                                                        <MudTh>Cantidad</MudTh>
+                                                        <MudTh>Precio</MudTh>
+                                                        <MudTh>Total</MudTh>
+                                                    </HeaderContent>
+                                                    <RowTemplate>
+                                                        <MudTd DataLabel="Código">@context.ItemCode</MudTd>
+                                                        <MudTd DataLabel="Descripción">@context.ItemName</MudTd>
+                                                        <MudTd DataLabel="Cantidad">@context.Quantity</MudTd>
+                                                        <MudTd DataLabel="Precio">@context.PriceAfVat.ToString("N0")</MudTd>
+                                                        <MudTd DataLabel="Total">@context.TotalLinea.ToString("N0")</MudTd>
+                                                    </RowTemplate>
+                                                </MudTable>
+                                                <div style="display:flex; justify-content:right">
+                                                    <MudTextField T="double" Label="Total" Disabled="true" @bind-Value="_oqut.DocTotal" Format="N0" Margin="_margin" Variant="Variant.Outlined" />
+
+                                                </div>
+
+                                            </MudItem>
+                                        </MudGrid>
+
+                                    </MudForm>
+
+                                </ChildContent>
+                            </MudStepExtended>
+
+                            <MudStepExtended Title="Facturación/Entrega" Icon="@Icons.Material.Filled.RequestPage" Optional="true">
+                                <ChildContent>
+                                    <MudForm @ref="_formFacturacionEntrega" Model="@confirmacionClienteModel">
+                                        <MudTextField T="string" Label="Comentarios" Lines="3" @bind-Value="_ordr.Comments" Margin="_margin" Variant="Variant.Outlined"></MudTextField>
+
+                                        <MudGrid>
+                                            <MudItem sm="12">
+                                                <MudTable Items="@_articulosSeleccionados" T="SAPArticulosModelLB" FixedHeader="@true" Style="margin-top:10px"
+                                                          SelectionChangeable="true" Dense="true"
+                                                          Bordered="false" Elevation="0" FixedFooter="@false" Height="@(true || true ? "400px":"")" MultiSelection="false">
+                                                    <HeaderContent>
+                                                        <MudTh>Código</MudTh>
+                                                        <MudTh>Descripción</MudTh>
+                                                        <MudTh>Cantidad</MudTh>
+                                                        <MudTh>Precio</MudTh>
+                                                        <MudTh>Total</MudTh>
+                                                    </HeaderContent>
+                                                    <RowTemplate>
+                                                        <MudTd DataLabel="Código">@context.ItemCode</MudTd>
+                                                        <MudTd DataLabel="Descripción">@context.ItemName</MudTd>
+                                                        <MudTd DataLabel="Cantidad">@context.Quantity</MudTd>
+                                                        <MudTd DataLabel="Precio">@context.PriceAfVat.ToString("N0")</MudTd>
+                                                        <MudTd DataLabel="Total">@context.TotalLinea.ToString("N0")</MudTd>
+                                                    </RowTemplate>
+                                                </MudTable>
+                                                <div style="display:flex; justify-content:right">
+                                                    <MudTextField T="double" Label="Total" Disabled="true" @bind-Value="_ordr.DocTotal" Format="N0" Margin="_margin" Variant="Variant.Outlined" />
+                                                </div>
+                                            </MudItem>
+                                        </MudGrid>
+
+                                    </MudForm>
+
+                                </ChildContent>
+                            </MudStepExtended>
+                            <MudStepExtended Title="Pendiente Devolución de Repuestos" Icon="@Icons.Material.Filled.Checklist" Optional="true">
+                                <ChildContent>
+                                    <MudForm @ref="_formPendienteDevolucionRepuestos" Model="@stepDevolucionDepositoTransitorio">
+                                        <MudGrid>
+                                            <MudItem sm="12">
+                                                <div style="display:flex; justify-content:space-between">
+                                                    <MudTextField T="string" Label="Depósito Origen" @bind-Value="stepDevolucionDepositoTransitorio.DepositoOrigen" Margin="_margin" Variant="Variant.Outlined" ReadOnly="true"></MudTextField>
+                                                    <MudTextField T="string" Label="Depósito Destino" @bind-Value="stepDevolucionDepositoTransitorio.DepositoDestino" Margin="_margin" Variant="Variant.Outlined" ReadOnly="true"></MudTextField>
+                                                </div>
+                                                
+                                                <div style="display:flex; justify-content:space-between">
+                                                    <MudTextField T="string" Label="Comentarios" Lines="3" @bind-Value="stepDevolucionDepositoTransitorio.Comentarios" Margin="_margin" Variant="Variant.Outlined"></MudTextField>
+                                                </div>
+                                                <MudTable Items="@_articulosSeleccionados" T="SAPArticulosModelLB" FixedHeader="@true"
+                                                          Dense="true" SelectOnRowClick="false" ReadOnly="true"
+                                                          Bordered="false" Elevation="0" FixedFooter="@false" Height="@(true || true ? "400px":"")">
+                                                    
+                                                    <HeaderContent>
+                                                        <MudTh>Código</MudTh>
+                                                        <MudTh>Descripción</MudTh>
+                                                        <MudTh>Cantidad</MudTh>
+                                                    </HeaderContent>
+                                                    <RowTemplate>
+                                                        <MudTd DataLabel="Código">@context.ItemCode</MudTd>
+                                                        <MudTd DataLabel="Descripción">@context.ItemName</MudTd>
+                                                        <MudTd DataLabel="Cantidad">@context.Quantity</MudTd>
+                                                    </RowTemplate>
+
+                                                    <PagerContent>
+                                                        <MudTablePager PageSizeOptions="new int[]{50, 100}" />
+                                                    </PagerContent>
+                                                </MudTable>
+                                            </MudItem>
+                                        </MudGrid>
+
+                                    </MudForm>
+
+                                </ChildContent>
+                            </MudStepExtended>
+                            <MudStepExtended Title="Confirmación Devolución de Repuestos" Icon="@Icons.Material.Filled.Checklist" Optional="true">
+                                <ChildContent>
+                                    <MudForm @ref="formDevolucionRepuestos" Model="@stepDevolucionDepositoTransitorio">
+                                        <MudGrid>
+                                            <MudItem sm="12">
+                                                <div style="display:flex; justify-content:space-between">
+                                                    <MudTextField T="string" Label="Depósito Origen" @bind-Value="stepDevolucionDepositoTransitorio.DepositoOrigen" Margin="_margin" Variant="Variant.Outlined" ReadOnly="true"></MudTextField>
+                                                    <MudTextField T="string" Label="Depósito Destino" @bind-Value="stepDevolucionDepositoTransitorio.DepositoDestino" Margin="_margin" Variant="Variant.Outlined" ReadOnly="true"></MudTextField>
+                                                </div>
+                                                
+                                                <div style="display:flex; justify-content:space-between">
+                                                    <MudTextField T="string" Label="Comentarios" Lines="3" @bind-Value="stepDevolucionDepositoTransitorio.Comentarios" Margin="_margin" Variant="Variant.Outlined"></MudTextField>
+                                                </div>
+                                                <MudTable Items="@_articulosSeleccionados" T="SAPArticulosModelLB" FixedHeader="@true"
+                                                          Dense="true" SelectOnRowClick="false" ReadOnly="true"
+                                                          Bordered="false" Elevation="0" FixedFooter="@false" Height="@(true || true ? "400px":"")">
+                                                    
+                                                    <HeaderContent>
+                                                        <MudTh>Código</MudTh>
+                                                        <MudTh>Descripción</MudTh>
+                                                        <MudTh>Cantidad</MudTh>
+                                                    </HeaderContent>
+                                                    <RowTemplate>
+                                                        <MudTd DataLabel="Código">@context.ItemCode</MudTd>
+                                                        <MudTd DataLabel="Descripción">@context.ItemName</MudTd>
+                                                        <MudTd DataLabel="Cantidad">@context.Quantity</MudTd>
+                                                    </RowTemplate>
+
+                                                    <PagerContent>
+                                                        <MudTablePager PageSizeOptions="new int[]{50, 100}" />
+                                                    </PagerContent>
+                                                </MudTable>
+                                            </MudItem>
+                                        </MudGrid>
+
+                                    </MudForm>
+
+                                </ChildContent>
+                            </MudStepExtended>
+                        </ChildContent>
+
+
+                    </MudStepperExtended>
+                }
+                else
+                {
+                    <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="200px" />
+                    <MudCardContent>
+                        <MudSkeleton Width="30%" Height="42px;" />
+                        <MudSkeleton Width="80%" />
+                        <MudSkeleton Width="100%" />
+                    </MudCardContent>
+                    <MudCardActions>
+                        <MudSkeleton Width="64px" Height="40px" Class="ml-2" />
+                        <MudSkeleton Width="105px" Height="40px" Class="ml-3" />
+                    </MudCardActions>
+                    <MudOverlay Visible="visible" DarkBackground="true" Absolute="true">
+                        <MudProgressCircular Color="Color.Secondary" Indeterminate="true" />
+                    </MudOverlay>
+                }
+
+            }
+            else
+            {
+                <div class="row" style="display:flex; justify-content:center">
+                    <MudPaper Class="pa-16 ma-2">
+                        <MudText>Este OT ya se encuentra cerrada</MudText>
+
+                    </MudPaper>
+                </div>
+
+            }
+
+        </MudItem>
+        <MudItem xs="12" sm="2">
+            <CardOT cardOT="_cardOT"></CardOT>
+        </MudItem>
+    }
+</MudGrid>
+
+<style>
+    .mud-primary-hover {
+        background-color: #CCCCCC !important; /* Color de fondo al hacer hover */
+        color: #333333 !important; /* Color del texto al hacer hover */
+    }
+
+
+    .mud-primary-text {
+        color: #333333; /* Color de texto por defecto */
+    }
+</style>
+@code {
+    private Company _company;
+    private bool _shouldExecuteAfterRender = false;
+    private bool visible;
+    private bool _showTimeLine { get; set; } = false;
+    private bool _buscar { get; set; } = true;
+    private int _ot { get; set; }
+    private bool _showColumn { get; set; } = false;
+    private MudForm _formPendienteDevolucionRepuestos;
+
+    private bool _cargaInicial { get; set; }
+    private SAPTerminalModelLB _modeloSeleccionado { get; set; }
+    private bool _derivarCC { get; set; } = false;
+    private TimeSpan? _time = new TimeSpan(12, 00, 00);
+    private DateTime? _FechaVisita = DateTime.Today;
+    [Inject] private IDialogService DialogService { get; set; }
+
+    MudStepperExtended? _stepper = new();
+
+    MudForm? _formNuevaOT = new();
+    MudForm? _formConfirmacionDatosClientes = new();
+    MudForm? _formAsignacionPartes = new();
+    MudForm? _formTrasladoRepuestos = new();
+    MudForm? _formRecepciónRepuestos = new();
+    MudForm? _formPresupuesto = new();
+    MudForm? _formReparacionResolucion = new();
+    MudForm? _formFacturacionEntrega = new();
+    MudForm? formDevolucionRepuestos = new();
+    MudForm? formPendienteDevolucionRepuestos = new();
+
+    SAPOSCLModel _oscl { get; set; } = new();
+    SAPOWTQModel _owtq { get; set; } = new();
+    SAPOWTRModel _owtr { get; set; } = new();
+    SAPOQUTModel _oqut { get; set; } = new();
+    SAPORDRModel _ordr { get; set; } = new();
+    CardOTModel _cardOT { get; set; } = new();
+
+
+
+    StepConfirmacionClienteModel confirmacionClienteModel { get; set; } = new();
+    StepAsignacionPartesModel asignacionPartesModel { get; set; } = new();
+    StepTrasladoRepuestos trasladoRepuestosModel { get; set; } = new();
+    StepRecepcionRepuestos recepcionRepuestosModel { get; set; } = new();
+    StepPresupuestoModel presupuestoModel { get; set; } = new();
+    StepOrdenDeVentaModel ordenDeVentaModel { get; set; } = new();
+    StepDevolucionDepositoTransitorio stepDevolucionDepositoTransitorio { get; set; } = new();
+
+    private SAPTecnicoModel _tecnicoSeleccionado { get; set; } = new();
+    private List<SAPAreaModel> _areas { get; set; } = new();
+    private List<SAPOTERModel> _ciudades { get; set; } = new();
+    private List<SAPTerminalModelLB> _modelos { get; set; } = new();
+    private List<SAPTecnicoModel> _tecnicos { get; set; } = new();
+    private List<SAPTecnicoModel> _tecnicosTriage { get; set; } = new();
+    private List<SAPArticulosModelLB> _articulosSeleccionados { get; set; } = new();
+    private List<SAPResolucioneModel> _resoluciones { get; set; } = new();
+    private List<SAPEstadoReparacionModel> _estadosReparacion { get; set; } = new();
+    private List<SAPGarantia> _garantias { get; set; } = new();
+    private HashSet<SAPArticulosModelLB> selectedItems = new HashSet<SAPArticulosModelLB>();
+    private HashSet<SAPArticulosModelLB> selectedItemsPresupuesto = new HashSet<SAPArticulosModelLB>();
+
+
+    int _activeIndex = 0;
+    int _diasAbiertosOT { get; set; } = 0;
+
+    enum Estado
+    {
+        Pendiente = 48,
+        SolicitudAsistencia = 46
+    }
+
+    enum Razon
+    {
+        EnProcesoDeContacto = 1,
+        DerivarACC = 2,
+        EnProcesoDeContactoExcepcion = 3,
+        Triage = 4,
+    }
+
+    private async Task OpenTimeLine()
+    {
+        var parameters = new DialogParameters();
+        parameters.Add("CallID", $"{_oscl.callID.ToString()}");
+        var options = new DialogOptions() { MaxWidth = MaxWidth.ExtraLarge, FullWidth = true };
+        var dialog = DialogService.Show<TimeLine>($"Ciclo de Vida de la Orden de Trabajo {_oscl.callID}", parameters, options);
+        var result = await dialog.Result;
+        if (!result.Canceled)
+        {
+
+        }
+    }
+
+
+    private async Task OpenModalArticulos()
+    {
+        var parameters = new DialogParameters();
+        parameters.Add("codArticulo", $"{_oscl.U_Terminal}");
+        parameters.Add("EsServicio", false);
+        var options = new DialogOptions() { MaxWidth = MaxWidth.ExtraLarge, FullWidth = true };
+        var dialog = DialogService.Show<ModalArticulos>("Artículos", parameters, options);
+        var result = await dialog.Result;
+        if (!result.Canceled)
+        {
+            foreach (var i in (List<SAPArticulosModelLB>)result.Data)
+            {
+
+                _articulosSeleccionados.Add(new SAPArticulosModelLB()
+                    {
+                        ItemCode = i.ItemCode,
+                        ItemName = i.ItemName,
+                        OnHand = i.OnHand,
+                        Quantity = 1,
+                        Price = 0
+                    });
+
+            }
+        }
+
+    }
+
+
+
+    private async Task OpenModalManoDeObra()
+    {
+        var parameters = new DialogParameters();
+        parameters.Add("codArticulo", $"{_oscl.U_Terminal}");
+        parameters.Add("EsServicio", true);
+        var options = new DialogOptions() { MaxWidth = MaxWidth.ExtraLarge, FullWidth = true };
+        var dialog = DialogService.Show<ModalArticulos>("Mano de Obra", parameters, options);
+        var result = await dialog.Result;
+        if (!result.Canceled)
+        {
+            foreach (var i in (List<SAPArticulosModelLB>)result.Data)
+            {
+
+                _articulosSeleccionados.Add(new SAPArticulosModelLB()
+                    {
+                        ItemCode = i.ItemCode,
+                        ItemName = i.ItemName,
+                        OnHand = i.OnHand,
+                        Quantity = 1,
+                        Price = 0
+                    });
+
+            }
+        }
+
+    }
+    private async Task BorrarArticulos()
+    {
+        foreach (var i in selectedItems.ToList())
+        {
+            SAPArticulosModelLB articulo = _articulosSeleccionados.Find(x => x.ItemCode == i.ItemCode);
+            _articulosSeleccionados.Remove(articulo);
+        }
+    }
+
+    private async Task BorrarArticulosPresupuesto()
+    {
+        foreach (var i in selectedItemsPresupuesto.ToList())
+        {
+            SAPArticulosModelLB articulo = _articulosSeleccionados.Find(x => x.ItemCode == i.ItemCode);
+            _articulosSeleccionados.Remove(articulo);
+        }
+    }
+
+    //Fin Métodos de Asignación de Partes//
+
+
+
+
+    private async Task OpenLocationPicker()
+    {
+        var options = new DialogOptions() { MaxWidth = MaxWidth.Large, FullWidth = true };
+        var dialog = DialogService.Show<LocationPicker>("Seleccione una ubicación", options);
+        var result = await dialog.Result;
+
+        if (!result.Canceled)
+        {
+            var locationData = (dynamic)result.Data;
+            confirmacionClienteModel.Geolocalizacion = $"{locationData.Lat.ToString().Replace(",", ".")},{locationData.Lng.ToString().Replace(",", ".")}";
+            confirmacionClienteModel.Direccion = locationData.Address;
+            var selectedLat = locationData.Lat;
+            var selectedLng = locationData.Lng;
+            var selectedAddress = locationData.Address;
+
+            // Haz algo con los datos seleccionados
+        }
+    }
+
+
+    private async Task<IEnumerable<SAPTerminalModelLB>> SearchModelo(string value, CancellationToken token)
+    {
+        await Task.Delay(5);
+        if (string.IsNullOrEmpty(value))
+            return _modelos;
+        return _modelos.Where(x => x.Code.Contains(value, StringComparison.InvariantCultureIgnoreCase) || x.Name.Contains(value, StringComparison.InvariantCultureIgnoreCase));
+
+    }
+
+    private async Task<string> buscarOT()
+    {
+        _oscl = await SAPOSCL.GetOSCL(_ot, SAPCompanyService.GetCompany().company);
+        if (_oscl.Status == -1)
+        {
+            _buscar = false;
+        }
+        ArmarCardOT();
+        if (_oscl.callID != 0)
+        {
+
+            if (_oscl.Status == 46) // Solicitud de Asistencia
+            {
+                _buscar = false;
+                _cargaInicial = true;
+                await _stepper.SetActiveStepByIndex(1);
+                _shouldExecuteAfterRender = true;
+                StateHasChanged();
+            }
+            if (_oscl.Status == 48 && _oscl.U_RazonLB == "TRIAGE")
+            {
+                _buscar = false;
+                _cargaInicial = true;
+                visible = true;
+
+                await _stepper.SetActiveStepByIndex(2);
+                _shouldExecuteAfterRender = true;
+                StateHasChanged();
+            }
+            if (_oscl.Status == 48 && _oscl.U_RazonLB == "ASP")
+            {
+                _buscar = false;
+                _cargaInicial = false;
+
+                await _stepper.SetActiveStepByIndex(3);
+                _shouldExecuteAfterRender = true;
+                StateHasChanged();
+            }
+            if (_oscl.Status == 48 && _oscl.U_RazonLB == "RDP")
+            {
+                _buscar = false;
+                _cargaInicial = false;
+
+                await _stepper.SetActiveStepByIndex(4);
+                _shouldExecuteAfterRender = true;
+                StateHasChanged();
+            }
+            if (_oscl.Status == 48 && _oscl.U_RazonLB == "VP")
+            {
+                _buscar = false;
+                _cargaInicial = false;
+
+                await _stepper.SetActiveStepByIndex(5);
+                _shouldExecuteAfterRender = true;
+                StateHasChanged();
+            }
+            if (_oscl.Status == 48 && _oscl.U_RazonLB == "ACP") // Aguardando Confirmación de Precio
+            {
+                _buscar = false;
+                _cargaInicial = false;
+
+                await _stepper.SetActiveStepByIndex(6);
+                _shouldExecuteAfterRender = true;
+                StateHasChanged();
+            }
+            if (_oscl.Status == 49) // Reparación Completada
+            {
+                _buscar = false;
+                _cargaInicial = false;
+
+                await _stepper.SetActiveStepByIndex(7);
+                _shouldExecuteAfterRender = true;
+                StateHasChanged();
+            }
+            if (_oscl.Status == 52) // Pendiente Devolución Repuestos
+            {
+                _buscar = false;
+                _cargaInicial = false;
+
+                await _stepper.SetActiveStepByIndex(8);
+                _shouldExecuteAfterRender = true;
+                StateHasChanged();
+            }
+            if (_oscl.Status == 53 && _oscl.U_RazonLB == "PCD") // Confirmación Devolución Repuestos
+            {
+                _buscar = false;
+                _cargaInicial = false;
+
+                await _stepper.SetActiveStepByIndex(9);
+                _shouldExecuteAfterRender = true;
+                StateHasChanged();
+            }
+        }
+        _cargaInicial = false;
+        StateHasChanged();
+        return await Task.FromResult("ok");
+    }
+
+    private void ArmarCardOT()
+    {
+        _cardOT.CallId = _oscl.callID;
+        _cardOT.DiasAbiertas = OTDiasAbiertos(_oscl.CreateDate);
+
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+
+        if (_shouldExecuteAfterRender)
+        {
+            _shouldExecuteAfterRender = false;
+
+            if (_oscl.Status == 46) // Estado Solcitud Asistencia
+            {
+                _buscar = false;
+                _cargaInicial = false;
+
+                await _stepper.SetActiveStepByIndex(1);
+                confirmacionClienteModel.callID = _oscl.callID;
+                confirmacionClienteModel.NombreCliente = _oscl.U_NombreClienteLB;
+                confirmacionClienteModel.Telefono = _oscl.U_NroContactoLB;
+                StateHasChanged();
+            }
+            if (_oscl.Status == 48 && _oscl.U_RazonLB == "TRIAGE") // Estado Pendiente; Razón Triage
+            {
+                asignacionPartesModel.callID = _oscl.callID;
+                asignacionPartesModel.Terminal = _oscl.U_Terminal;
+                _tecnicos = await SAPUtils.GetTecnicos(SAPCompanyService.GetCompany().company);
+                await _stepper.SetActiveStepByIndex(2);
+                StateHasChanged();
+            }
+            if (_oscl.Status == 48 && _oscl.U_RazonLB == "ASP" || _oscl.Status == 48 && _oscl.U_RazonLB == "PDR") // Estado Pendiente; Razón Asignación de Partes o Razon Pendiente de Repuesto
+            {
+                trasladoRepuestosModel.callID = _oscl.callID;
+                trasladoRepuestosModel.Terminal = _oscl.U_Terminal;
+                _owtq = await SAPOWTQ.GetOWTQWithOT(_oscl.callID, SAPCompanyService.GetCompany().company);
+                await _stepper.SetActiveStepByIndex(3);
+                StateHasChanged();
+            }
+            if (_oscl.Status == 48 && _oscl.U_RazonLB == "RDP") // Estado Pendiente; Recepción de Partes
+            {
+                recepcionRepuestosModel.callID = _oscl.callID;
+                recepcionRepuestosModel.Terminal = _oscl.U_Terminal;
+
+                _owtr = await SAPOWTR.GetOWTRWithOT(_oscl.callID, SAPCompanyService.GetCompany().company);
+                _tecnicos = await SAPUtils.GetTecnicos(SAPCompanyService.GetCompany().company);
+
+                _tecnicoSeleccionado = await SAPUtils.GetTecnicoWithCode(SAPCompanyService.GetCompany().company, _owtr.U_TecnicoCampoLB);
+                recepcionRepuestosModel.DepositoOrigen = _owtr.ToWarehouse;
+                recepcionRepuestosModel.DepositoTecnico = _tecnicoSeleccionado.WhsCode;
+                await _stepper.SetActiveStepByIndex(4);
+                StateHasChanged();
+            }
+            if (_oscl.Status == 48 && _oscl.U_RazonLB == "VP") // Presupuesto
+            {
+                presupuestoModel.CallID = _oscl.callID;
+                presupuestoModel.CodigoCliente = _oscl.customer;
+                presupuestoModel.NombreCliente = _oscl.custmrName;
+
+                _tecnicoSeleccionado = await SAPUtils.GetTecnicoWithCode(SAPCompanyService.GetCompany().company, _oscl.U_TecnicoCampoLB.ToString());
+                _owtr = await SAPOWTR.GetOWTRCodAlmacenTecnico(_oscl.callID, SAPCompanyService.GetCompany().company, _tecnicoSeleccionado.WhsCode);
+                _garantias = await SAPUtils.GetGarantias(SAPCompanyService.GetCompany().company);
+                _articulosSeleccionados = new();
+                foreach (var l in _owtr.Lines)
+                {
+
+                    _articulosSeleccionados.Add(new SAPArticulosModelLB()
+                        {
+                            ItemCode = l.ItemCode,
+                            ItemName = l.Dscription,
+                            Quantity = l.Quantity,
+                            OnHand = l.OnHand,
+                        });
+                }
+
+
+                await _stepper.SetActiveStepByIndex(5);
+                StateHasChanged();
+            }
+            if (_oscl.Status == 48 && _oscl.U_RazonLB == "ACP")
+            {
+
+                _oqut = await SAPOQUT.GetOQUTWithOT(SAPCompanyService.GetCompany().company, _oscl.callID.ToString());
+                _estadosReparacion = await SAPUtils.GetEstadosReparacion(SAPCompanyService.GetCompany().company);
+                _resoluciones = await SAPUtils.GetResoluciones(SAPCompanyService.GetCompany().company);
+
+
+                _tecnicoSeleccionado = await SAPUtils.GetTecnicoWithCode(SAPCompanyService.GetCompany().company, _owtr.U_TecnicoTriageLB);
+
+                _articulosSeleccionados = new();
+                foreach (var l in _oqut.Lines)
+                {
+
+                    _articulosSeleccionados.Add(new SAPArticulosModelLB()
+                        {
+                            ItemCode = l.ItemCode,
+                            ItemName = l.Dscription,
+                            Quantity = l.Quantity,
+                            PriceAfVat = l.PriceAfterVAT,
+                            TotalLinea = l.Quantity * l.PriceAfterVAT
+
+                        });
+                }
+
+
+                await _stepper.SetActiveStepByIndex(6);
+                StateHasChanged();
+            }
+            if (_oscl.Status == 49)
+            {
+
+                _ordr = await SAPORDR.GetORDRWithOT(SAPCompanyService.GetCompany().company, _oscl.callID.ToString());
+                _ordr.Comments = "";
+                _articulosSeleccionados = new();
+                foreach (var l in _ordr.Lines)
+                {
+
+                    _articulosSeleccionados.Add(new SAPArticulosModelLB()
+                        {
+                            ItemCode = l.ItemCode,
+                            ItemName = l.Dscription,
+                            Quantity = l.Quantity,
+                            PriceAfVat = l.PriceAfterVAT,
+                            TotalLinea = l.Quantity * l.PriceAfterVAT
+
+                        });
+                }
+
+
+                await _stepper.SetActiveStepByIndex(7);
+                StateHasChanged();
+            }
+            if (_oscl.Status == 52)
+            {
+                var pendientes = await SAPUtils.GetArticulosPendientesDeDevolucion(SAPCompanyService.GetCompany().company, _oscl.callID.ToString());
+                _articulosSeleccionados = new();
+                foreach (var p in pendientes)
+                {
+                    if (p.CantidadRestante > 0)
+                    {
+                        _articulosSeleccionados.Add(new SAPArticulosModelLB()
+                        {
+                            ItemCode = p.CodigoArticulo,
+                            ItemName = p.Descripcion,
+                            Quantity = p.CantidadRestante,
+                            OnHand = 0
+                        });
+                    }
+                }
+
+                _tecnicos = await SAPUtils.GetTecnicos(SAPCompanyService.GetCompany().company);
+                stepDevolucionDepositoTransitorio.U_TecnicoCampoLB = _oscl.U_TecnicoCampoLB;
+                var tecnico = await SAPUtils.GetTecnicoWithCode(SAPCompanyService.GetCompany().company, _oscl.U_TecnicoCampoLB.ToString());
+                stepDevolucionDepositoTransitorio.DepositoOrigen = tecnico.WhsCode;
+                stepDevolucionDepositoTransitorio.DepositoDestino = "ASU25";
+
+                await _stepper.SetActiveStepByIndex(8);
+                StateHasChanged();
+            }
+             if (_oscl.Status == 53 && _oscl.U_RazonLB == "PCD")
+            {
+                _owtq = await SAPOWTQ.GetOWTQWithOT(_oscl.callID, SAPCompanyService.GetCompany().company);
+                
+                stepDevolucionDepositoTransitorio.DepositoOrigen = _owtq.FromWarehouse;
+                stepDevolucionDepositoTransitorio.DepositoDestino = _owtq.ToWarehouse;
+                stepDevolucionDepositoTransitorio.Comentarios = _owtq.Comments;
+
+                _articulosSeleccionados = new();
+                foreach (var l in _owtq.Lines)
+                {
+                    _articulosSeleccionados.Add(new SAPArticulosModelLB()
+                    {
+                        ItemCode = l.ItemCode,
+                        ItemName = l.Dscription,
+                        Quantity = l.Quantity,
+                        OnHand = l.OnHand
+                    });
+                }
+
+                await _stepper.SetActiveStepByIndex(9);
+                StateHasChanged();
+            }
+        }
+    }
+
+
+    protected override async Task OnInitializedAsync()
+    {
+
+        // var companySS = await localStorage.GetItemAsync<Company>("company");
+
+    }
+
+    private async Task CrearOT()
+    {
+        _buscar = false;
+        _cargaInicial = true;
+        StateHasChanged();
+        visible = true;
+
+        _oscl = new();
+        _company = SAPCompanyService.GetCompany().company;
+        if (!_areas.Any())
+        {
+            _areas = await SAPUtils.GetAreas(_company);
+
+        }
+        _oscl.U_AREA = _areas.Where(x => x.Code == "LINEABLANCA").Select(x => x.Code).FirstOrDefault();
+
+        if (!_ciudades.Any())
+        {
+            _ciudades = await SAPUtils.GetCiudades(_company);
+        }
+        if (!_modelos.Any())
+        {
+            _modelos = await SAPUtils.GetTerminalesLB(_company);
+        }
+        _tecnicosTriage = await SAPUtils.GetTecnicosTriage(SAPCompanyService.GetCompany().company);
+
+        _oscl.BPTerrit = _ciudades.Where(x => x.territryID == 1).Select(x => x.territryID).FirstOrDefault();
+        _oscl.Status = 1;
+        visible = false;
+        _cargaInicial = false;
+        StateHasChanged();
+    }
+
+    private async void ShowTimeLine()
+    {
+        _showTimeLine = !_showTimeLine;
+        if (_showTimeLine)
+        {
+            await ObtenerTimeLine();
+            // await Task.Delay(500);
+        }
+
+        _showColumn = !_showColumn;
+        StateHasChanged();
+    }
+
+
+
+
+
+    MudForm? _form2 = new();
+    bool _checkValidationBeforeComplete = true;
+    bool _linear;
+    bool _mobileView;
+    bool _iconActionButtons;
+    Variant _variant = Variant.Filled;
+    Margin _margin = Margin.Normal;
+    HeaderBadgeView _headerBadgeView = HeaderBadgeView.GreyOutIncomplete;
+    HeaderTextView _headerTextView = HeaderTextView.OnlyActiveText;
+    bool _animation = true;
+    bool _showPreviousButton = true;
+    bool _showNextButton = true;
+    bool _showSkipButton = true;
+    bool _showStepResultIndicator = true;
+    bool _addResultStep = true;
+    bool _customLocalization = false;
+    Color _color = Color.Primary;
+
+    bool _loading;
+    bool _showStaticContent = false;
+    bool _showCustomButton = false;
+    bool _vertical = false;
+    Size _headerSize = Size.Medium;
+    StepperActionsJustify _stepperActionsJustify = StepperActionsJustify.SpaceBetween;
+    private List<SAPTimeLineModel> timeLine { get; set; } = new();
+
+    private async Task ObtenerTimeLine()
+    {
+        if (_oscl.callID != 0)
+        {
+            timeLine = await SAPOSCL.GetListActividades(_oscl.callID, SAPCompanyService.GetCompany().company);
+
+        }
+    }
+
+    private async Task<bool> CheckChange(StepChangeDirection direction, int targetIndex)
+    {
+
+        if (_checkValidationBeforeComplete == true)
+        {
+            // Always allow stepping backwards, even if forms are invalid
+            if (direction == StepChangeDirection.Backward)
+            {
+                return false;
+            }
+            if (_stepper?.GetActiveIndex() == 0)
+            {
+
+                _loading = true;
+
+                StateHasChanged();
+                await Task.Delay(1000);
+                if (_oscl.Status != 46 && _oscl.Status != 48 && _oscl.Status != 43 && _oscl.Status != 44 && _oscl.Status != 49 && _oscl.Status != 52 && _oscl.Status != -1)
+                {
+                    await _formNuevaOT.Validate();
+
+
+                    if (_formNuevaOT.IsValid)
+                    {
+                        if (!_company.InTransaction)
+                        {
+                            _company.StartTransaction();
+                        }
+                        _oscl.U_Terminal = _modeloSeleccionado.Code;
+                        SAPOSCLModel oscl = new();
+                        if (_derivarCC)
+                        {
+                            oscl.U_CCSamsungLB = "SI";
+                        }
+                        else
+                        {
+                            oscl.U_CCSamsungLB = "NO";
+                        }
+                        oscl.customer = "C------";
+                        oscl.Subject = "Prueba LB";
+                        oscl.U_Terminal = _oscl.U_Terminal;
+                        oscl.U_NombreClienteLB = _oscl.U_NombreClienteLB;
+                        oscl.U_NroContactoLB = _oscl.U_NroContactoLB;
+                        oscl.U_serial = _oscl.U_serial;
+                        oscl.U_CanalLB = _oscl.U_CanalLB;
+                        oscl.U_MarcaLB = _oscl.U_MarcaLB;
+                        oscl.U_ComentariosLB = _oscl.U_ComentariosLB;
+                        oscl.U_AREA = _oscl.U_AREA;
+                        oscl.Status = 46;
+                        oscl.U_CCSamsungLB = _oscl.U_CCSamsungLB;
+                        oscl.U_TRACKING = _oscl.U_TRACKING;
+                        oscl.U_TecnicoTriageLB = _oscl.U_TecnicoTriageLB;
+
+                        if (oscl.U_MarcaLB == "1" && oscl.U_CanalLB == "1" || oscl.U_MarcaLB != "1")
+                        {
+                            oscl.U_RazonLB = "EPC";
+                        }
+                        else if (oscl.U_MarcaLB == "1" && oscl.U_CanalLB == "2" && oscl.U_CCSamsungLB == "SI")
+                        {
+                            oscl.U_RazonLB = "CC";
+                        }
+                        else if (oscl.U_MarcaLB == "1" && oscl.U_CanalLB != "1" && oscl.U_CCSamsungLB == "NO")
+                        {
+
+                            oscl.U_RazonLB = "EPCEX";
+                        }
+                        else
+                        {
+                            oscl.U_RazonLB = "EPC";
+                        }
+
+
+                        var _resp = await SAPOSCL.AddOSCL(oscl, _company);
+                        if (_resp.error is not null)
+                        {
+                            Snackbar.Add($"Error {_resp.error.codeError} -- {_resp.error.messageError}", Severity.Error);
+
+                            _loading = false;
+                            StateHasChanged();
+                            return true;
+                        }
+                        else
+                        {
+                            SAPOCLGModel actividad = new();
+                            actividad.Activity = BoActivities.cn_Other;
+                            actividad.ActivityType = 20;
+                            actividad.CardCode = oscl.customer;
+                            actividad.Recontact = DateTime.Now.Date;
+                            actividad.ContactTime = DateTime.Parse(DateTime.Now.ToString("HH:mm"));
+                            actividad.Notes = "Reconocimiento de la Orden de Trabajo";
+                            var _respActividad = await SAPOCLG.AddOCLG(actividad, _company, Convert.ToInt32(_resp.IdInterno), false, true);
+                            if (_respActividad.error is not null)
+                            {
+                                Snackbar.Add($"Error {_respActividad.error.codeError} -- {_respActividad.error.messageError}", Severity.Error);
+
+                                SAPCompanyService.GetCompany().company.EndTransaction(BoWfTransOpt.wf_RollBack);
+
+                                _loading = false;
+                                StateHasChanged();
+                                return true;
+                            }
+                        }
+                        SAPCompanyService.GetCompany().company.EndTransaction(BoWfTransOpt.wf_Commit);
+                        _oscl.callID = Convert.ToInt32(_resp.IdInterno);
+                        _oscl.Status = 41;
+                        confirmacionClienteModel.callID = _oscl.callID;
+                        confirmacionClienteModel.NombreCliente = _oscl.U_NombreClienteLB;
+                        confirmacionClienteModel.Telefono = _oscl.U_NroContactoLB;
+                        Snackbar.Add($"Se ha creado correctamento la Orden de Trabajo", Severity.Success);
+                    }
+                    else
+                    {
+                        _loading = false;
+
+                        StateHasChanged();
+                        return true;
+                    }
+
+                }
+                else
+                {
+                    _loading = false;
+
+                    StateHasChanged();
+                    return false;
+                }
+
+                _loading = false;
+
+                StateHasChanged();
+
+                return false;
+
+
+                // return _formNuevaOT.IsValid;
+
+            }
+            else if (_stepper?.GetActiveIndex() == 1)
+            {
+                _loading = true;
+                StateHasChanged();
+                await Task.Delay(1000);
+                if (_oscl.Status == 46)
+                {
+                    await _formConfirmacionDatosClientes.Validate();
+                    if (_formConfirmacionDatosClientes.IsValid)
+                    {
+                        var resp = await ConfirmacionDatosClientes();
+                        if (resp.error is not null)
+                        {
+                            Snackbar.Add($"Error {resp.error.codeError} -- {resp.error.messageError}", Severity.Error);
+                            _loading = false;
+                            StateHasChanged();
+                            return true;
+                        }
+                        //_ot = _oscl.callID;
+                        // await buscarOT();
+                        Snackbar.Add($"Confirmación de Datos de Cliente Completada", Severity.Success);
+
+                    }
+                    else
+                    {
+                        _loading = false;
+                        StateHasChanged();
+                        return true;
+                    }
+
+                }
+                else
+                {
+                    _loading = false;
+                    StateHasChanged();
+                    return false;
+                }
+
+                _loading = false;
+
+                StateHasChanged();
+
+                return false;
+            }
+            else if (_stepper?.GetActiveIndex() == 2)
+            {
+                _loading = true;
+                StateHasChanged();
+                await Task.Delay(1000);
+                if (_oscl.Status == 48 && _oscl.U_RazonLB == "TRIAGE")
+                {
+                    await _formAsignacionPartes.Validate();
+                    if (_formAsignacionPartes.IsValid)
+                    {
+                        var resp = await AsignacionDePartes();
+                        if (resp.error is not null)
+                        {
+                            Snackbar.Add($"Error {resp.error.codeError} -- {resp.error.messageError}", Severity.Error);
+                            _loading = false;
+                            StateHasChanged();
+                            return true;
+                        }
+                        //_ot = _oscl.callID;
+                        // await buscarOT();
+                        // trasladoRepuestosModel.callID = _oscl.callID;
+                        // trasladoRepuestosModel.Terminal = _oscl.U_Terminal;
+                        // _owtq = await SAPOWTQ.GetOWTQWithOT(trasladoRepuestosModel.callID, SAPCompanyService.GetCompany().company);
+                        Snackbar.Add($"Asignación de Partes Completada", Severity.Success);
+
+                    }
+                    else
+                    {
+                        _loading = false;
+
+
+                        StateHasChanged();
+                        return true;
+                    }
+
+                }
+                else
+                {
+                    _loading = false;
+                    StateHasChanged();
+                    return false;
+                }
+
+                _loading = false;
+
+                StateHasChanged();
+                return false;
+            }
+            else if (_stepper?.GetActiveIndex() == 3)
+            {
+                _loading = true;
+                StateHasChanged();
+                await Task.Delay(1000);
+                if (_oscl.Status == 48 && _oscl.U_RazonLB == "ASP")
+                {
+                    await _formTrasladoRepuestos.Validate();
+                    if (_formTrasladoRepuestos.IsValid)
+                    {
+                        var resp = await TrasladoRepuestos();
+                        if (resp.error is not null)
+                        {
+                            Snackbar.Add($"Error {resp.error.codeError} -- {resp.error.messageError}", Severity.Error);
+                            _loading = false;
+                            StateHasChanged();
+                            return true;
+                        }
+                        Snackbar.Add($"Traslado de Repuestos Completado", Severity.Success);
+                        //_ot = _oscl.callID;
+                        // await buscarOT();
+                        // recepcionRepuestosModel.callID = _oscl.callID;
+                        // recepcionRepuestosModel.Terminal = _oscl.U_Terminal;
+                        // _owtr = await SAPOWTR.GetOWTRWithOT(_oscl.callID, SAPCompanyService.GetCompany().company);
+
+
+                    }
+                    else
+                    {
+                        _loading = false;
+
+                        StateHasChanged();
+
+                        return true;
+                    }
+                }
+                else
+                {
+                    _loading = false;
+                    StateHasChanged();
+                    return false;
+                }
+
+                _loading = false;
+
+                StateHasChanged();
+                return false;
+            }
+            else if (_stepper?.GetActiveIndex() == 4)
+            {
+                _loading = true;
+                StateHasChanged();
+                await Task.Delay(1000);
+                if (_oscl.Status == 48 && _oscl.U_RazonLB == "RDP")
+                {
+                    await _formRecepciónRepuestos.Validate();
+                    if (_formRecepciónRepuestos.IsValid)
+                    {
+                        var resp = await RecepcionRepuestos();
+                        if (resp.error is not null)
+                        {
+                            Snackbar.Add($"Error {resp.error.codeError} -- {resp.error.messageError}", Severity.Error);
+                            _loading = false;
+                            StateHasChanged();
+                            return true;
+                        }
+                        // _ot = _oscl.callID;
+                        // await buscarOT();
+                        Snackbar.Add($"Recpeción de Repuestos Completado", Severity.Success);
+
+
+                    }
+                    else
+                    {
+                        _loading = false;
+
+                        StateHasChanged();
+
+                        return true;
+                    }
+                }
+                else
+                {
+                    _loading = false;
+                    StateHasChanged();
+                    return false;
+                }
+
+                _loading = false;
+
+                StateHasChanged();
+                return false;
+            }
+            else if (_stepper?.GetActiveIndex() == 5)
+            {
+                _loading = true;
+                StateHasChanged();
+                await Task.Delay(1000);
+                if (_oscl.Status == 48 && _oscl.U_RazonLB == "VP")
+                {
+                    await _formPresupuesto.Validate();
+                    if (_formPresupuesto.IsValid)
+                    {
+                        var resp = await CrearPresupuesto();
+                        if (resp.error is not null)
+                        {
+                            Snackbar.Add($"Error {resp.error.codeError} -- {resp.error.messageError}", Severity.Error);
+                            _loading = false;
+                            StateHasChanged();
+                            return true;
+                        }
+                        Snackbar.Add($"Creación de Presupuesto Exitoso", Severity.Success);
+                        StateHasChanged();
+                        Navigation.NavigateTo("gestionot", false);
+                    }
+                    else
+                    {
+                        _loading = false;
+
+                        StateHasChanged();
+
+                        return true;
+                    }
+                }
+                else
+                {
+                    _loading = false;
+                    StateHasChanged();
+                    return false;
+                }
+
+                _loading = false;
+
+                StateHasChanged();
+                return false;
+            }
+            else if (_stepper?.GetActiveIndex() == 6)
+            {
+                _loading = true;
+                StateHasChanged();
+                await Task.Delay(1000);
+                if (_oscl.Status == 48 && _oscl.U_RazonLB == "ACP")
+                {
+                    await _formReparacionResolucion.Validate();
+                    if (_formReparacionResolucion.IsValid)
+                    {
+                        var resp = await CrearOrdenDeVenta();
+                        if (resp.error is not null)
+                        {
+                            Snackbar.Add($"Error {resp.error.codeError} -- {resp.error.messageError}", Severity.Error);
+                            _loading = false;
+                            StateHasChanged();
+                            return true;
+                        }
+                        Snackbar.Add($"Creación de Orden de Venta Exitosa", Severity.Success);
+                        StateHasChanged();
+                        Navigation.NavigateTo("gestionot", false);
+                    }
+                    else
+                    {
+                        _loading = false;
+                        StateHasChanged();
+                        return true;
+                    }
+                }
+                else
+                {
+                    _loading = false;
+                    StateHasChanged();
+                    return false;
+                }
+
+                _loading = false;
+
+                StateHasChanged();
+                return false;
+            }
+            else if (_stepper?.GetActiveIndex() == 7)
+            {
+                _loading = true;
+                StateHasChanged();
+                await Task.Delay(1000);
+                if (_oscl.Status == 49 && _oscl.U_RazonLB == "REP")
+                {
+                    await _formFacturacionEntrega.Validate();
+                    if (_formFacturacionEntrega.IsValid)
+                    {
+                        var resp = await CrearFacturaOEntrega();
+                        if (resp.error is not null)
+                        {
+                            Snackbar.Add($"Error {resp.error.codeError} -- {resp.error.messageError}", Severity.Error);
+                            _loading = false;
+                            StateHasChanged();
+                            return true;
+                        }
+                        Snackbar.Add($"Creación de Facturación Exitosa", Severity.Success);
+
+                    }
+                    else
+                    {
+                        _loading = false;
+
+                        StateHasChanged();
+                        return true;
+                    }
+                }
+                else
+                {
+                    _loading = false;
+
+                    StateHasChanged();
+                    return false;
+                }
+
+                _loading = false;
+
+                StateHasChanged();
+                return false;
+            }
+            else if (_stepper?.GetActiveIndex() == 8)
+            {
+                _loading = true;
+                StateHasChanged();
+                await Task.Delay(1000);
+                if (_oscl.Status == 52)
+                {
+                    try
+                    {
+                        await _formPendienteDevolucionRepuestos.Validate();
+                        if (_formPendienteDevolucionRepuestos.IsValid)
+                        {
+                            var resp = await DevolucionRepuestos();
+                            if (resp.error is not null)
+                            {
+                                Snackbar.Add($"Error {resp.error.codeError} -- {resp.error.messageError}", Severity.Error);
+                                _loading = false;
+                                StateHasChanged();
+                                return true;
+                            }
+                            Snackbar.Add($"Devolución de Repuestos Completada", Severity.Success);
+                            StateHasChanged();
+                            Navigation.NavigateTo("gestionot", false);
+                        }
+                        else
+                        {
+                            _loading = false;
+                            StateHasChanged();
+                            return true;
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Snackbar.Add($"Error en el proceso: {ex.Message}", Severity.Error);
+                        _loading = false;
+                        StateHasChanged();
+                        return true;
+                    }
+                }
+                else
+                {
+                    _loading = false;
+                    StateHasChanged();
+                    return false;
+                }
+
+                _loading = false;
+
+                StateHasChanged();
+                return false;
+            }
+            else if (_stepper?.GetActiveIndex() == 9)
+            {
+                _loading = true;
+                StateHasChanged();
+                await Task.Delay(1000);
+                if (_oscl.Status == 53)
+                {
+                    try
+                    {
+                        var resp = await ConfirmacionDevolucionRepuestos();
+                        if (resp.error is not null)
+                        {
+                            Snackbar.Add($"Error {resp.error.codeError} -- {resp.error.messageError}", Severity.Error);
+                            _loading = false;
+                            StateHasChanged();
+                            return true;
+                        }
+                        Snackbar.Add($"Confirmación de Devolución completada. OT Cerrada.", Severity.Success);
+                        StateHasChanged();
+                        Navigation.NavigateTo("gestionot", false);
+                    }
+                     catch (Exception ex)
+                    {
+                        Snackbar.Add($"Error en el proceso: {ex.Message}", Severity.Error);
+                        _loading = false;
+                        StateHasChanged();
+                        return true;
+                    }
+                }
+                else
+                {
+                    _loading = false;
+                    StateHasChanged();
+                    return false;
+                }
+                 _loading = false;
+
+                StateHasChanged();
+                return false;
+            }
+            else
+            {
+                return false;
+            }
+        }
+        else
+        {
+            return false;
+        }
+
+    }
+
+
+    private async Task<SAPResponse> CambiarRazonOT(string razon)
+    {
+        SAPResponse response = new();
+
+        SAPOSCLModel oscl = new();
+        oscl.callID = _oscl.callID;
+        oscl.U_RazonLB = razon;
+
+        response = await SAPOSCL.UpdateOSCLRazon(oscl, SAPCompanyService.GetCompany().company);
+        if (response.error is not null)
+        {
+            return response;
+        }
+        Snackbar.Add($"Se ha cambiado la razón a Pendiente de Repuesto", Severity.Success);
+        return await Task.FromResult(response);
+    }
+    private async Task<SAPResponse> ConfirmacionDatosClientes()
+    {
+        SAPResponse response = new();
+
+        if (!SAPCompanyService.GetCompany().company.InTransaction)
+        {
+            SAPCompanyService.GetCompany().company.StartTransaction();
+        }
+
+
+        SAPOCRDModel ocrd = new();
+        ocrd.CardCode = $"C{confirmacionClienteModel.CIRUC}";
+        ocrd.CardName = confirmacionClienteModel.NombreCliente;
+        ocrd.Phone1 = confirmacionClienteModel.Telefono;
+        ocrd.E_Mail = confirmacionClienteModel.Correo;
+        ocrd.Address = confirmacionClienteModel.Direccion;
+        ocrd.LicTradNum = confirmacionClienteModel.CIRUC;
+        ocrd.U_CRID = "IDENTIFICACION_TRIBUTARIA";
+        ocrd.U_CRSI = "CONTRIBUYENTE";
+        /// Verificar si existe o no el cliente para su posterior creación o Actualización //
+        bool ExisteCliente = await SAPOCRD.ExisteCliente(SAPCompanyService.GetCompany().company, confirmacionClienteModel.CIRUC);
+        string cardCode;
+        if (ExisteCliente)
+        {
+            response = await SAPOCRD.UpdateCliente(SAPCompanyService.GetCompany().company, ocrd);
+            if (response.error is not null)
+            {
+                return response;
+            }
+            cardCode = response.IdInterno;
+        }
+        else
+        {
+            response = await SAPOCRD.AddCliente(SAPCompanyService.GetCompany().company, ocrd);
+            if (response.error is not null)
+            {
+                return response;
+            }
+            cardCode = response.IdInterno;
+        }
+        // Creación de la actividad dejar constancia de la creación de
+        SAPOCLGModel actividad = new();
+        actividad.Activity = BoActivities.cn_Other;
+        actividad.ActivityType = 25;
+        actividad.CardCode = cardCode;
+        actividad.Recontact = DateTime.Now.Date;
+        actividad.ContactTime = DateTime.Parse(DateTime.Now.ToString("HH:mm"));
+        actividad.Notes = "Confirmación de los Datos del Cliente";
+        response = await SAPOCLG.AddOCLG(actividad, SAPCompanyService.GetCompany().company, Convert.ToInt32(confirmacionClienteModel.callID), false, false);
+        if (response.error is not null)
+        {
+            SAPCompanyService.GetCompany().company.EndTransaction(BoWfTransOpt.wf_RollBack);
+            return response;
+        }
+
+        response = await SAPOSCL.CambiarClienteOSCL(confirmacionClienteModel.callID, cardCode, SAPCompanyService.GetCompany().company);
+        if (response.error is not null)
+        {
+            SAPCompanyService.GetCompany().company.EndTransaction(BoWfTransOpt.wf_RollBack);
+            return response;
+        }
+
+        SAPOSCLModel oscl = new();
+        oscl.callID = confirmacionClienteModel.callID;
+        oscl.U_Geolocalizacion = confirmacionClienteModel.Geolocalizacion;
+        oscl.Status = 48;
+        oscl.U_RazonLB = "TRIAGE";
+        response = await SAPOSCL.UpdateOSCL(oscl, SAPCompanyService.GetCompany().company);
+        if (response.error is not null)
+        {
+            SAPCompanyService.GetCompany().company.EndTransaction(BoWfTransOpt.wf_RollBack);
+            return response;
+        }
+        SAPCompanyService.GetCompany().company.EndTransaction(BoWfTransOpt.wf_Commit);
+        _oscl.Status = 48;
+        _oscl.U_RazonLB = "TRIAGE";
+        response.IdInterno = oscl.callID.ToString();
+        asignacionPartesModel.callID = _oscl.callID;
+        asignacionPartesModel.Terminal = _oscl.U_Terminal;
+        _tecnicos = await SAPUtils.GetTecnicos(SAPCompanyService.GetCompany().company);
+
+        return await Task.FromResult(response);
+    }
+
+    private async Task<SAPResponse> AsignacionDePartes()
+    {
+        SAPResponse response = new();
+
+        if (!SAPCompanyService.GetCompany().company.InTransaction)
+        {
+            SAPCompanyService.GetCompany().company.StartTransaction();
+        }
+
+        SAPOWTQModel owtq = new();
+        List<SAPWTQ1> lines = new();
+
+        foreach (var a in _articulosSeleccionados)
+        {
+            lines.Add(new SAPWTQ1()
+                {
+                    ItemCode = a.ItemCode,
+                    Quantity = a.Quantity
+
+                });
+        }
+        int nuevoIdSolicitud;
+        owtq.Lines = lines;
+        owtq.U_TecnicoCampoLB = asignacionPartesModel.U_TecnicoCampoLB;
+        owtq.FromWarehouse = "ASU25";
+        owtq.ToWarehouse = "ASU26-T";
+        owtq.Comments = asignacionPartesModel.Comentarios;
+        owtq.U_OT = asignacionPartesModel.callID.ToString();
+        response = await SAPOWTQ.AddOWTQ(owtq, SAPCompanyService.GetCompany().company);
+        if (response.error is not null)
+        {
+            return response;
+        }
+        nuevoIdSolicitud = Convert.ToInt32(response.IdInterno);
+        //Crear Solicitud de Traslado//
+
+
+        //FIN Crear Solicitud de Traslado//
+
+        //Actividad vinculada a la solicitud de traslado
+        SAPOCLGModel actividad = new();
+        actividad.Activity = BoActivities.cn_Other;
+        actividad.ActivityType = 25;
+        actividad.CardCode = _oscl.customer;
+        actividad.Recontact = DateTime.Now.Date;
+        actividad.ContactTime = DateTime.Parse(DateTime.Now.ToString("HH:mm"));
+        actividad.BeginTime = DateTime.Parse(DateTime.Now.ToString("HH:mm"));
+        actividad.DocTypeEx = "1250000001";
+        actividad.DocEntry = nuevoIdSolicitud.ToString();
+        actividad.Notes = "Asignación de Partes - Creación de Solicitud de Traslado";
+        response = await SAPOCLG.AddOCLG(actividad, SAPCompanyService.GetCompany().company, asignacionPartesModel.callID, true, false);
+        if (response.error is not null)
+        {
+            SAPCompanyService.GetCompany().company.EndTransaction(BoWfTransOpt.wf_RollBack);
+            return response;
+        }
+
+
+        //Fin Actividad vinculada a la solicitud de traslado //
+        // Actividad de Fecha y Hora Primera Visita//
+        actividad = new();
+        actividad.Activity = BoActivities.cn_Other;
+        actividad.ActivityType = 25;
+        actividad.CardCode = _oscl.customer;
+        actividad.Recontact = DateTime.Now.Date;
+        actividad.ContactTime = DateTime.Parse(DateTime.Now.ToString("HH:mm"));
+        actividad.BeginTime = DateTime.Now.Date! + _time.Value;
+        actividad.Notes = "Agendamiento Primera Visita";
+        response = await SAPOCLG.AddOCLG(actividad, SAPCompanyService.GetCompany().company, _oscl.callID, false, false);
+        if (response.error is not null)
+        {
+            if (SAPCompanyService.GetCompany().company.InTransaction)
+            {
+
+            }
+            SAPCompanyService.GetCompany().company.EndTransaction(BoWfTransOpt.wf_RollBack);
+            return response;
+        }
+
+        SAPOSCLModel oscl = new();
+        oscl.callID = asignacionPartesModel.callID;
+        oscl.Status = 48;
+        oscl.U_RazonLB = "ASP"; // Asignación de Partes
+        oscl.U_TecnicoCampoLB = asignacionPartesModel.U_TecnicoCampoLB;
+        response = await SAPOSCL.UpdateOSCL(oscl, SAPCompanyService.GetCompany().company);
+        if (response.error is not null)
+        {
+            SAPCompanyService.GetCompany().company.EndTransaction(BoWfTransOpt.wf_RollBack);
+            return response;
+        }
+        //Actividad de Fecha y Hora Primera Visita//
+        SAPCompanyService.GetCompany().company.EndTransaction(BoWfTransOpt.wf_Commit);
+
+        response.IdInterno = asignacionPartesModel.callID.ToString();
+        _oscl.Status = 48;
+        return await Task.FromResult(response);
+    }
+
+    private async Task<SAPResponse> TrasladoRepuestos()
+    {
+        SAPResponse response = new();
+
+        if (!SAPCompanyService.GetCompany().company.InTransaction)
+        {
+            SAPCompanyService.GetCompany().company.StartTransaction();
+        }
+
+        response = await SAPOWTR.AddOWTRFromOWTQ(SAPCompanyService.GetCompany().company, _owtq.DocEntry);
+        if (response.error is not null)
+        {
+            return response;
+        }
+
+        string nuevoIdTraslado = response.IdInterno.ToString();
+
+        SAPOCLGModel actividad = new();
+        actividad.Activity = BoActivities.cn_Other;
+        actividad.ActivityType = 25;
+        actividad.CardCode = _oscl.customer;
+        actividad.Recontact = DateTime.Now.Date;
+        actividad.ContactTime = DateTime.Parse(DateTime.Now.ToString("HH:mm"));
+        actividad.BeginTime = DateTime.Parse(DateTime.Now.ToString("HH:mm"));
+        actividad.DocTypeEx = "67";
+        actividad.DocEntry = nuevoIdTraslado.ToString();
+        actividad.Notes = "Traslado de Repuestos - Transferencia de Stock";
+        response = await SAPOCLG.AddOCLG(actividad, SAPCompanyService.GetCompany().company, _oscl.callID, true, false);
+        if (response.error is not null)
+        {
+            SAPCompanyService.GetCompany().company.EndTransaction(BoWfTransOpt.wf_RollBack);
+            return response;
+        }
+
+        SAPOSCLModel oscl = new();
+        oscl.callID = _oscl.callID;
+        oscl.Status = 48;
+        oscl.U_RazonLB = "RDP"; // Recepción de Partes
+        response = await SAPOSCL.UpdateOSCL(oscl, SAPCompanyService.GetCompany().company);
+        if (response.error is not null)
+        {
+            SAPCompanyService.GetCompany().company.EndTransaction(BoWfTransOpt.wf_RollBack);
+            return response;
+        }
+
+        SAPCompanyService.GetCompany().company.EndTransaction(BoWfTransOpt.wf_Commit);
+
+        response.IdInterno = asignacionPartesModel.callID.ToString();
+        _oscl.Status = 48;
+        _oscl.U_RazonLB = "RDP";
+        return await Task.FromResult(response);
+    }
+
+    private async Task<SAPResponse> RecepcionRepuestos()
+    {
+        SAPResponse response = new();
+
+        if (!SAPCompanyService.GetCompany().company.InTransaction)
+        {
+            SAPCompanyService.GetCompany().company.StartTransaction();
+        }
+        SAPOWTRModel owtr = new();
+        List<SAPWTR1> lines = new();
+
+        foreach (var a in _owtr.Lines)
+        {
+            lines.Add(new SAPWTR1()
+                {
+                    ItemCode = a.ItemCode,
+                    Quantity = a.Quantity
+
+                });
+        }
+
+
+        int nuevoIdTransferencia;
+        owtr.Lines = lines;
+        owtr.U_TecnicoTriageLB = _tecnicos.Where(x => x.WhsCode == recepcionRepuestosModel.DepositoTecnico).Select(x => x.USER_CODE).FirstOrDefault();
+        owtr.FromWarehouse = _owtr.ToWarehouse;
+        owtr.ToWarehouse = recepcionRepuestosModel.DepositoTecnico;
+        owtr.U_OT = _owtr.U_OT;
+        owtr.U_TecnicoCampoLB = _tecnicos.Where(x => x.WhsCode == recepcionRepuestosModel.DepositoTecnico).Select(x => x.USERID).FirstOrDefault().ToString();
+
+
+        response = await SAPOWTR.AddOWTR(owtr, SAPCompanyService.GetCompany().company);
+        if (response.error is not null)
+        {
+            return response;
+        }
+        nuevoIdTransferencia = Convert.ToInt32(response.IdInterno);
+
+        SAPOCLGModel actividad = new();
+        actividad.Activity = BoActivities.cn_Other;
+        actividad.ActivityType = 25;
+        actividad.CardCode = _oscl.customer;
+        actividad.Recontact = DateTime.Now.Date;
+        actividad.ContactTime = DateTime.Parse(DateTime.Now.ToString("HH:mm"));
+        actividad.DocTypeEx = "67";
+        actividad.DocEntry = nuevoIdTransferencia.ToString();
+        actividad.Notes = "Recepción de Repuestos";
+        response = await SAPOCLG.AddOCLG(actividad, SAPCompanyService.GetCompany().company, Convert.ToInt32(_oscl.callID), true, false);
+        if (response.error is not null)
+        {
+            SAPCompanyService.GetCompany().company.EndTransaction(BoWfTransOpt.wf_RollBack);
+            return response;
+        }
+
+        SAPOSCLModel oscl = new();
+        oscl.callID = _oscl.callID;
+        oscl.U_TecnicoCampoLB = _tecnicos.Where(x => x.WhsCode == recepcionRepuestosModel.DepositoTecnico).Select(x => x.USERID).FirstOrDefault();
+        oscl.Status = 48;
+        oscl.U_RazonLB = "VP";
+        response = await SAPOSCL.UpdateOSCL(oscl, SAPCompanyService.GetCompany().company);
+        if (response.error is not null)
+        {
+            SAPCompanyService.GetCompany().company.EndTransaction(BoWfTransOpt.wf_RollBack);
+            return response;
+        }
+        //Actividad de Fecha y Hora Primera Visita//
+        SAPCompanyService.GetCompany().company.EndTransaction(BoWfTransOpt.wf_Commit);
+
+        response.IdInterno = nuevoIdTransferencia.ToString();
+        _oscl.Status = 48;
+        return await Task.FromResult(response);
+
+    }
+
+    private async Task<SAPResponse> CrearPresupuesto()
+    {
+        SAPResponse response = new();
+
+        if (!SAPCompanyService.GetCompany().company.InTransaction)
+        {
+            SAPCompanyService.GetCompany().company.StartTransaction();
+        }
+
+        SAPOQUTModel _oqut = new();
+        List<SAPQUT1> _lines = new();
+
+        foreach (var a in _articulosSeleccionados)
+        {
+            _lines.Add(new SAPQUT1()
+                {
+                    ItemCode = a.ItemCode,
+                    Quantity = a.Quantity,
+                    Price = 100000,
+                    WarehouseCode = _tecnicoSeleccionado.WhsCode,
+                    DiscountPercent = presupuestoModel.U_GTIA_PERITAJE == "0" ? 0 : 100
+                });
+        }
+        int nuevoIDPresupuesto;
+        if (presupuestoModel.U_GTIA_PERITAJE == "0")
+        {
+            _oqut.CardCode = presupuestoModel.CodigoCliente;
+
+
+        }
+        else
+        {
+            _oqut.CardCode = _garantias.Where(x => x.Code == presupuestoModel.U_GTIA_PERITAJE).Select(x => x.U_COD_PROVEEDOR).FirstOrDefault();
+
+        }
+        _oqut.Comments = presupuestoModel.Comentarios;
+        _oqut.U_OT = _oscl.callID.ToString();
+        _oqut.Lines = _lines;
+        response = await SAPOQUT.AddOQUT(SAPCompanyService.GetCompany().company, _oqut);
+        if (response.error is not null)
+        {
+            return response;
+        }
+        nuevoIDPresupuesto = Convert.ToInt32(response.IdInterno);
+
+        SAPOCLGModel actividad = new();
+        actividad.Activity = BoActivities.cn_Other;
+        actividad.ActivityType = 48;
+        actividad.CardCode = _oscl.customer;
+        actividad.Recontact = DateTime.Now.Date;
+        actividad.ContactTime = DateTime.Parse(DateTime.Now.ToString("HH:mm"));
+        actividad.DocTypeEx = "23";
+        actividad.DocEntry = nuevoIDPresupuesto.ToString();
+        actividad.Notes = "Presupuesto";
+        response = await SAPOCLG.AddOCLG(actividad, SAPCompanyService.GetCompany().company, Convert.ToInt32(_oscl.callID), true, false);
+        if (response.error is not null)
+        {
+            SAPCompanyService.GetCompany().company.EndTransaction(BoWfTransOpt.wf_RollBack);
+            return response;
+        }
+
+        SAPOSCLModel oscl = new();
+        oscl.callID = _oscl.callID;
+        oscl.Status = 48;
+        oscl.U_RazonLB = "ACP";
+        oscl.U_GTIA_PERITAJE = presupuestoModel.U_GTIA_PERITAJE;
+        oscl.U_Garantia = presupuestoModel.U_GTIA_PERITAJE == "0" ? "N" : "S";
+        response = await SAPOSCL.UpdateOSCL(oscl, SAPCompanyService.GetCompany().company);
+        if (response.error is not null)
+        {
+            SAPCompanyService.GetCompany().company.EndTransaction(BoWfTransOpt.wf_RollBack);
+            return response;
+        }
+        //Actividad de Fecha y Hora Primera Visita//
+        SAPCompanyService.GetCompany().company.EndTransaction(BoWfTransOpt.wf_Commit);
+
+        response.IdInterno = nuevoIDPresupuesto.ToString();
+        _oscl.Status = 48;
+        return await Task.FromResult(response);
+    }
+
+
+    private async Task<SAPResponse> CrearOrdenDeVenta()
+    {
+        SAPResponse response = new();
+
+        if (!SAPCompanyService.GetCompany().company.InTransaction)
+        {
+            SAPCompanyService.GetCompany().company.StartTransaction();
+        }
+
+        SAPORDRModel _ordr = new();
+        List<SAPRDR1> _lines = new();
+
+        foreach (var a in _oqut.Lines)
+        {
+            _lines.Add(new SAPRDR1()
+                {
+                    ItemCode = a.ItemCode,
+                    Quantity = a.Quantity,
+                    PriceAfterVAT = a.PriceAfterVAT,
+                    WarehouseCode = a.WarehouseCode
+
+                });
+        }
+        int nuevoIDOrdenDeVenta;
+        _ordr.CardCode = _oqut.CardCode;
+        _ordr.U_OT = _oscl.callID.ToString();
+        _ordr.Comments = ordenDeVentaModel.Comentarios;
+        _ordr.Lines = _lines;
+        response = await SAPORDR.AddORDR(SAPCompanyService.GetCompany().company, _oqut.DocEntry, ordenDeVentaModel.Comentarios);
+        if (response.error is not null)
+        {
+            return response;
+        }
+        nuevoIDOrdenDeVenta = Convert.ToInt32(response.IdInterno);
+
+        SAPOCLGModel actividad = new();
+        actividad.Activity = BoActivities.cn_Other;
+        actividad.ActivityType = 1;
+        actividad.CardCode = _oscl.customer;
+        actividad.Recontact = DateTime.Now.Date;
+        actividad.ContactTime = DateTime.Parse(DateTime.Now.ToString("HH:mm"));
+        actividad.DocTypeEx = "17";
+        actividad.DocEntry = nuevoIDOrdenDeVenta.ToString();
+        actividad.Notes = "Resolución";
+        response = await SAPOCLG.AddOCLG(actividad, SAPCompanyService.GetCompany().company, Convert.ToInt32(_oscl.callID), true, false);
+        if (response.error is not null)
+        {
+            SAPCompanyService.GetCompany().company.EndTransaction(BoWfTransOpt.wf_RollBack);
+            return response;
+        }
+
+        SAPOSCLModel oscl = new();
+        oscl.callID = _oscl.callID;
+        oscl.Status = 49;
+        oscl.U_RazonLB = "REP";
+        response = await SAPOSCL.UpdateOSCL(oscl, SAPCompanyService.GetCompany().company);
+        if (response.error is not null)
+        {
+            SAPCompanyService.GetCompany().company.EndTransaction(BoWfTransOpt.wf_RollBack);
+            return response;
+        }
+        //Actividad de Fecha y Hora Primera Visita//
+        SAPCompanyService.GetCompany().company.EndTransaction(BoWfTransOpt.wf_Commit);
+
+        response.IdInterno = nuevoIDOrdenDeVenta.ToString();
+        _oscl.Status = 49;
+        return await Task.FromResult(response);
+    }
+
+    private async Task<SAPResponse> CrearFacturaOEntrega()
+    {
+        SAPResponse response = new();
+
+        if (!SAPCompanyService.GetCompany().company.InTransaction)
+        {
+            SAPCompanyService.GetCompany().company.StartTransaction();
+        }
+
+        // SAPModel _ordr = new();
+        // List<SAPRDR1> _lines = new();
+
+        // foreach (var a in _oqut.Lines)
+        // {
+        //     _lines.Add(new SAPRDR1()
+        //         {
+        //             ItemCode = a.ItemCode,
+        //             Quantity = a.Quantity,
+        //             PriceAfterVAT = a.PriceAfterVAT,
+
+
+        // _ordr.CardCode = _oqut.CardCode;
+        // _ordr.U_OT = _oscl.callID.ToString();
+
+        // _ordr.Lines = _lines;
+        int nuevoIDFactura;
+        if (_oscl.U_Garantia == "S")
+        {
+            response = await SAPODLN.AddODLN(SAPCompanyService.GetCompany().company, _ordr.DocEntry, _ordr.Comments);
+            if (response.error is not null)
+            {
+                return response;
+            }
+        }
+        else
+        {
+            response = await SAPOINV.AddOINV(SAPCompanyService.GetCompany().company, _ordr.DocEntry, _ordr.Comments);
+            if (response.error is not null)
+            {
+                return response;
+            }
+        }
+
+
+
+        nuevoIDFactura = Convert.ToInt32(response.IdInterno);
+
+        SAPOCLGModel actividad = new();
+        actividad.Activity = BoActivities.cn_Other;
+        actividad.ActivityType = _oscl.U_Garantia == "S" ? 16 : 15;
+        actividad.CardCode = _oscl.customer;
+        actividad.Recontact = DateTime.Now.Date;
+        actividad.ContactTime = DateTime.Parse(DateTime.Now.ToString("HH:mm"));
+        actividad.DocTypeEx = _oscl.U_Garantia == "S" ? "15" : "13";
+        actividad.DocEntry = nuevoIDFactura.ToString();
+        actividad.Notes = _oscl.U_Garantia == "S" ? "Entrega" : "Facturación";
+        response = await SAPOCLG.AddOCLG(actividad, SAPCompanyService.GetCompany().company, Convert.ToInt32(_oscl.callID), true, false);
+        if (response.error is not null)
+        {
+            SAPCompanyService.GetCompany().company.EndTransaction(BoWfTransOpt.wf_RollBack);
+            return response;
+        }
+
+        SAPOSCLModel oscl = new();
+        oscl.callID = _oscl.callID;
+
+        if (!await SAPUtils.GetPendienteDevolucionDeRepuestos(SAPCompanyService.GetCompany().company, _oscl.callID.ToString()))
+        {
+            oscl.Status = -1;
+
+        }
+        else
+        {
+            oscl.Status = 52;
+        }
+        oscl.U_RazonLB = "REP";
+        oscl.resolution = "Reparación Completa";
+
+        response = await SAPOSCL.UpdateOSCL(oscl, SAPCompanyService.GetCompany().company);
+        if (response.error is not null)
+        {
+            SAPCompanyService.GetCompany().company.EndTransaction(BoWfTransOpt.wf_RollBack);
+            return response;
+        }
+        //Actividad de Fecha y Hora Primera Visita//
+        SAPCompanyService.GetCompany().company.EndTransaction(BoWfTransOpt.wf_Commit);
+
+        response.IdInterno = nuevoIDFactura.ToString();
+        _oscl.Status = 49;
+        return await Task.FromResult(response);
+    }
+
+
+    private int OTDiasAbiertos(DateTime fechaCreacion)
+    {
+
+
+        // Fecha actual
+        DateTime fechaActual = DateTime.Now;
+
+        // Diferencia entre las dos fechas
+        TimeSpan diferencia = fechaActual - fechaCreacion;
+
+        // Obtener la cantidad total de días
+        double totalDias = diferencia.TotalDays;
+
+        // Obtener solo los días completos
+        int diasCompletos = diferencia.Days;
+
+        return diasCompletos;
+
+    }
+
+    // private void StatusChanged(StepStatus status)
+    // {
+    //     // Snackbar.Add($"First step {status.ToDescriptionString()}.", Severity.Info);
+    //     Snackbar.Add($"Proceso Completado Correctamente.", Severity.Success);
+    // }
+
+    private StepperLocalizedStrings GetLocalizedStrings()
+    {
+
+        return new StepperLocalizedStrings()
+            {
+                Completed = "Completado",
+                Finish = "Finalizado",
+                Next = "Siguiente",
+                Optional = "Opcional",
+                Previous = "Atrás",
+                Skip = "Saltar",
+                Skipped = "Saltado",
+            };
+
+    }
+    private async Task<SAPResponse> DevolucionRepuestos()
+    {
+        SAPResponse response = new();
+        string stepDescription = "";
+
+        if (!SAPCompanyService.GetCompany().company.InTransaction)
+        {
+            SAPCompanyService.GetCompany().company.StartTransaction();
+        }
+
+        try
+        {
+            stepDescription = "Creando Solicitud Traslado";
+            SAPOWTQModel owtq = new();
+            owtq.DocDate = DateTime.Now;
+            owtq.FromWarehouse = stepDevolucionDepositoTransitorio.DepositoOrigen;
+            owtq.ToWarehouse = stepDevolucionDepositoTransitorio.DepositoDestino;
+            owtq.U_OT = _oscl.callID.ToString();
+            owtq.U_TecnicoCampoLB = _oscl.U_TecnicoCampoLB; 
+            owtq.Comments = stepDevolucionDepositoTransitorio.Comentarios;
+
+            List<SAPWTQ1> lines = new();
+            foreach (var item in _articulosSeleccionados)
+            {
+                lines.Add(new SAPWTQ1()
+                {
+                    ItemCode = item.ItemCode,
+                    Quantity = item.Quantity
+                });
+            }
+            owtq.Lines = lines;
+
+            var respRequest = await SAPOWTQ.AddOWTQ(owtq, SAPCompanyService.GetCompany().company);
+            if (respRequest.error is not null)
+            {
+                throw new Exception($"Error en {stepDescription}: {respRequest.error.messageError} ({respRequest.error.codeError})");
+            }
+
+            // Create Activity
+            stepDescription = "Creando Actividad";
+            SAPOCLGModel oclg = new();
+            oclg.Notes = "Devolución de Repuestos - Creación de Solicitud de Traslado";
+            oclg.Activity = BoActivities.cn_Other;
+            oclg.ActivityType = 25;
+            oclg.CardCode = _oscl.customer;
+            oclg.Recontact = DateTime.Now.Date;
+            oclg.ContactTime = DateTime.Parse(DateTime.Now.ToString("HH:mm"));
+            oclg.BeginTime = DateTime.Parse(DateTime.Now.ToString("HH:mm"));
+            oclg.DocEntry = respRequest.IdInterno; 
+            oclg.DocTypeEx = "1250000001"; 
+
+            var respActivity = await SAPOCLG.AddOCLG(oclg, SAPCompanyService.GetCompany().company, Convert.ToInt32(_oscl.callID), true, false);
+             if (respActivity.error is not null)
+            {
+                 throw new Exception($"Error en {stepDescription}: {respActivity.error.messageError} ({respActivity.error.codeError})");
+            }
+
+            // Update OT Status
+            stepDescription = "Actualizando Estado OT";
+            SAPOSCLModel oscl = new();
+            oscl.callID = _oscl.callID;
+            oscl.Status = 53;
+            oscl.U_RazonLB = "PCD";
+            var respUpdate = await SAPOSCL.UpdateOSCL(oscl, SAPCompanyService.GetCompany().company);
+             if (respUpdate.error is not null)
+            {
+                 throw new Exception($"Error en {stepDescription}: {respUpdate.error.messageError} ({respUpdate.error.codeError})");
+            }
+
+            if (SAPCompanyService.GetCompany().company.InTransaction)
+            {
+                SAPCompanyService.GetCompany().company.EndTransaction(BoWfTransOpt.wf_Commit);
+            }
+            
+            return response;
+
+        }
+        catch (Exception ex)
+        {
+             if (SAPCompanyService.GetCompany().company.InTransaction)
+            {
+                SAPCompanyService.GetCompany().company.EndTransaction(BoWfTransOpt.wf_RollBack);
+            }
+            SAPResponse err = new();
+            err.error = new ErrorSAP { codeError = -1, messageError = ex.Message };
+            return err;
+        }
+    }
+    private async Task<SAPResponse> ConfirmacionDevolucionRepuestos()
+    {
+        SAPResponse response = new();
+
+        if (!SAPCompanyService.GetCompany().company.InTransaction)
+        {
+            SAPCompanyService.GetCompany().company.StartTransaction();
+        }
+
+        response = await SAPOWTR.AddOWTRFromOWTQ(SAPCompanyService.GetCompany().company, _owtq.DocEntry);
+        if (response.error is not null)
+        {
+            if (SAPCompanyService.GetCompany().company.InTransaction)
+            {
+                SAPCompanyService.GetCompany().company.EndTransaction(BoWfTransOpt.wf_RollBack);
+            }
+            return response;
+        }
+
+        string nuevoIdTraslado = response.IdInterno.ToString();
+
+        SAPOCLGModel actividad = new();
+        actividad.Activity = BoActivities.cn_Other;
+        actividad.ActivityType = 25;
+        actividad.CardCode = _oscl.customer;
+        actividad.Recontact = DateTime.Now.Date;
+        actividad.ContactTime = DateTime.Parse(DateTime.Now.ToString("HH:mm"));
+        actividad.BeginTime = DateTime.Parse(DateTime.Now.ToString("HH:mm"));
+        actividad.DocTypeEx = "67";
+        actividad.DocEntry = nuevoIdTraslado.ToString();
+        actividad.Notes = "Confirmación Devolución de Repuestos - Transferencia de Stock";
+        response = await SAPOCLG.AddOCLG(actividad, SAPCompanyService.GetCompany().company, Convert.ToInt32(_oscl.callID), true, false);
+        if (response.error is not null)
+        {
+            SAPCompanyService.GetCompany().company.EndTransaction(BoWfTransOpt.wf_RollBack);
+            return response;
+        }
+
+        SAPOSCLModel oscl = new();
+        oscl.callID = _oscl.callID;
+        oscl.Status = -1; // Cerrar OT
+        oscl.resolution = "Devolución Completada";
+        
+        response = await SAPOSCL.UpdateOSCL(oscl, SAPCompanyService.GetCompany().company);
+        if (response.error is not null)
+        {
+            SAPCompanyService.GetCompany().company.EndTransaction(BoWfTransOpt.wf_RollBack);
+            return response;
+        }
+
+        SAPCompanyService.GetCompany().company.EndTransaction(BoWfTransOpt.wf_Commit);
+        
+        _oscl.Status = -1;
+        return await Task.FromResult(response);
+    }
+}

@@ -1,0 +1,120 @@
+﻿.drawer {
+    border-radius: 10px;
+}
+
+.mud-container {
+    padding: 20px;
+}
+
+.mud-drawer-paper {
+    border-radius: 10px;
+}
+
+.mud-app-bar {
+    border-radius: 10px;
+}
+
+.body, html {
+    height: 100%;
+    margin: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    /*background-color: #e0f7fa;*/
+    font-family: 'Roboto', sans-serif;
+}
+
+.login-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    height: 100%;
+}
+
+.login-card {
+    padding: 2rem;
+    border-radius: 15px;
+    width: 400px;
+    text-align: center;
+    background-color: #ffffff;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.mt-2 {
+    margin-top: 1rem;
+}
+
+.my-2 {
+    margin-top: 1rem;
+    margin-bottom: 1rem;
+}
+
+.mud-height-full {
+    height: 100%;
+}
+
+.main-content {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+/*.mud-button {
+    color: #333333 !important;*/ /* Gris oscuro para el texto del botón */
+/*background-color: #FFFFFF !important;*/ /* Blanco para el fondo del botón */
+/*}*/
+
+.mud-button:hover {
+    background-color: #E0E0E0 !important; /* Gris claro para el fondo en hover */
+    color: black;
+}
+
+.mud-input {
+    color: #333333 !important; /* Gris oscuro para el texto del input */
+    background-color: #FFFFFF !important; /* Blanco para el fondo del input */
+    border: 1px solid #E0E0E0; /* Gris claro para el borde del input en estado normal */
+    border-radius: 4px; /* Radio de borde opcional para mayor suavidad */
+}
+
+
+    .mud-input::placeholder {
+        color: #757575 !important; /* Gris medio para el texto del placeholder */
+    }
+
+    .mud-input.mud-input-outlined:focus-within .mud-input-outlined-border {
+        border-color: #B0BEC5 !important; /* Gris claro para el borde en foco */
+        outline: none; /* Elimina el outline predeterminado del navegador */
+    }
+
+    /* Estilo del borde en estado de enfoque cuando es un input de tipo outline */
+    .mud-input.mud-outline {
+        border-color: #B0BEC5 !important; /* Gris claro para el borde en foco */
+        outline: 2px solid #B0BEC5 !important; /* Añade un borde de outline en gris claro */
+    }
+
+    .mud-input:focus-within ~ label.mud-input-label.mud-input-label-inputcontrol {
+        color: #333333 !important;
+    }
+
+.column-custom {
+    width: 300px; /* Ajusta el ancho de la columna */
+    transition: all 0.5s ease; /* Transición para el ancho y la opacidad */
+    opacity: 1; /* Inicialmente visible */
+    overflow: hidden;
+}
+
+    .column-custom.hidden {
+        width: 0;
+        opacity: 0;
+    }
+
+.mud-primary-hover {
+    background-color: #CCCCCC !important; /* Color de fondo al hacer hover */
+    color: #333333 !important; /* Color del texto al hacer hover */
+}
+
+
+.mud-primary-text {
+    color: #333333; /* Color de texto por defecto */
+}

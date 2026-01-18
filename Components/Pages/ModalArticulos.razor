@@ -1,0 +1,83 @@
+﻿@inject ISAPUtilsService SAPUtils
+@inject ISAPCompanyService SAPCompanyService
+
+
+<MudDialog>
+    <DialogContent>
+        <MudTable Items="@_articulos" T="SAPArticulosModelLB" FixedHeader="@true" MultiSelection="true"
+        @bind-SelectedItems="selectedItems" SelectionChangeable="true"
+        Bordered="false" Elevation="0" FixedFooter="@false" Height="@(true || true ? "500px":"")" Filter="new Func<SAPArticulosModelLB,bool>(FilterFunc)">
+            <ToolBarContent>
+                <MudSpacer />
+                <MudTextField @bind-Value="searchString" Placeholder="Search" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Variant="Variant.Outlined" IconSize="Size.Medium" Class="mt-0"></MudTextField>
+            </ToolBarContent>
+            <HeaderContent>
+                <MudTh>Código</MudTh>
+                <MudTh>Descripción</MudTh>
+                <MudTh>Precio</MudTh>
+                <MudTh>Stock</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Código">@context.ItemCode</MudTd>
+                <MudTd DataLabel="Descripción">@context.ItemName</MudTd>
+                <MudTd DataLabel="Precio">@context.Price.ToString("N0")</MudTd>
+                <MudTd DataLabel="Stock">@context.OnHand</MudTd>
+            </RowTemplate>       
+            <PagerContent>
+                <MudTablePager PageSizeOptions="new int[]{50, 100}" />
+            </PagerContent>
+        </MudTable>
+    </DialogContent>
+    <DialogActions>
+        <MudButton @onclick="ConfirmLocation" Color="Color.Dark" Variant="Variant.Outlined">Aceptar</MudButton>
+        <MudButton @onclick="Cancel" Color="Color.Dark">Cancelar</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; }
+    [Parameter] public string codArticulo { get; set; }
+    [Parameter] public bool EsServicio { get; set; } = false;
+    private List<SAPArticulosModelLB> _articulos { get; set; } = new();
+    private HashSet<SAPArticulosModelLB> selectedItems = new HashSet<SAPArticulosModelLB>();
+    private string searchString = "";
+
+
+    private void ConfirmLocation()
+    {
+        var _articulosSeleccionados = selectedItems;
+        MudDialog.Close(DialogResult.Ok(_articulosSeleccionados.ToList()));
+    }
+    private void Cancel()
+    {
+        MudDialog.Cancel();
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (EsServicio)
+        {
+            _articulos = await SAPUtils.GetManoDeObraLB(SAPCompanyService.GetCompany().company, codArticulo);
+        }
+        else
+        {
+            _articulos = await SAPUtils.GetArticulosLB(SAPCompanyService.GetCompany().company, codArticulo);
+            
+        }
+   
+
+    }
+
+    private bool FilterFunc(SAPArticulosModelLB element)
+    {
+        if (string.IsNullOrWhiteSpace(searchString))
+            return true;
+        if (element.ItemCode.Contains(searchString, StringComparison.OrdinalIgnoreCase))
+            return true;
+        if (element.ItemName.Contains(searchString, StringComparison.OrdinalIgnoreCase))
+            return true;
+        if ($"{element.Price.ToString().Replace(".", "")}".Contains(searchString))
+            return true;
+        return false;
+    }
+}

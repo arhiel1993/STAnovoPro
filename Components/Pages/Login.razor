@@ -1,0 +1,102 @@
+﻿@layout LoginLayout
+@page "/"
+@using System.ComponentModel.DataAnnotations
+@using SAPbobsCOM
+@using STAnovoPro.Components.Layout
+@using STAnovoPro.Models
+
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+@inject ISAPCompanyService SAPCompanyService
+@inject ISAPUserService userService
+@inject Blazored.LocalStorage.ILocalStorageService localStorage
+@inject IGeneralUtilsService generalUtilsService 
+@inject DataEnv DataEnvConfig
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+<MudContainer Class="login-container" Style="display:flex">
+    <MudPaper Class="login-card" Elevation="10">
+        <MudImage Src="images/logo-anovoV2.svg"  />
+
+        @* <MudText Typo="Typo.h4">Iniciar Sesión</MudText> *@
+        <MudDivider Class="my-2" Style="margin:10px" />
+        <EditForm Model="@loginModel" OnValidSubmit="HandleLogin">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <MudTextField @bind-Value="loginModel.Username"  Label="Usuario" Variant="Variant.Outlined" Margin="Margin.Normal" FullWidth="true" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Person" />
+            <MudTextField @bind-Value="loginModel.Password" Label="Contraseña" Variant="Variant.Outlined" Margin="Margin.Normal" FullWidth="true" InputType="InputType.Password" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Lock" />
+
+
+            <MudLoadingButton @bind-Loading="_procesando" LoadingAdornment="Adornment.Start" FullWidth="true" LoadingCircularColor="Color.Primary" Class="my-2 " ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Dark">
+                <LoadingContent>
+                    Ingresando
+                </LoadingContent>
+
+                <ChildContent>
+                    Ingresar
+                </ChildContent>
+            </MudLoadingButton>
+            @*             <MudLoadingButton @bind-Loading="_procesando" ButtonType="ButtonType.Submit" ButtonVariant="ButtonVariant.Button" Size="Size.Small" Icon="@Icons.Custom.Brands.MudBlazor" Variant="Variant.Filled" Color="Color.Primary">Entrar</MudLoadingButton>
+            *@
+
+
+        </EditForm>
+        <MudDivider Class="my-2" Style="margin:10px" />
+    </MudPaper>
+</MudContainer>
+
+
+
+@code {
+    private LoginModel loginModel = new LoginModel();
+    private bool _procesando = false;
+    private async Task HandleLogin()
+    {
+        _procesando = true;
+
+        try
+        {
+            var loginReponse = SAPCompanyService.Login(loginModel);
+            if(loginReponse.ErrorSAP is not null){
+
+                Snackbar.Add($"Ha ocurrido un error:{loginReponse.ErrorSAP.codeError}-{loginReponse.ErrorSAP.messageError}", Severity.Error);
+                _procesando = false;
+            }else{
+
+                Snackbar.Add($"Conexión Exitosa", Severity.Success);
+                var _company = new CompanyModel
+                    {
+                        company = loginReponse.CompanySAP
+
+                    };
+
+                SAPCompanyService.SetCompany(_company);
+                var user = new SAPUserModel
+                    {
+                        NombreUsuario = _company.company.UserName
+                    };
+                // await localStorage.SetItemAsync("company", _company.company);
+                userService.SetUser(user);
+                DataEncrypt dataEncrypt = new();
+                dataEncrypt.username = loginModel.Username;
+                dataEncrypt.password = loginModel.Password;
+
+                await localStorage.SetItemAsync("data", generalUtilsService.EncryptObject<DataEncrypt>(dataEncrypt, DataEnvConfig.EncryptKey));
+                _procesando = false;
+                Navigation.NavigateTo("home");
+            }
+
+
+        }
+        catch (Exception ex)
+        {
+            
+            throw;
+        }
+       
+ 
+    }
+
+    
+}

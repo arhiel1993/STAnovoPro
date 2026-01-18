@@ -1,0 +1,89 @@
+﻿@using SAPbobsCOM
+@inject ISAPOSCLService SAPOSCL
+@inject ISAPCompanyService SAPCompanyService
+<MudDialog>
+    <DialogContent>
+        @if (!dataLoaded)
+        {
+
+            <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="800px" />
+            <MudCardContent>
+                <MudSkeleton Width="30%" Height="42px;" />
+                <MudSkeleton Width="80%" />
+                <MudSkeleton Width="100%" />
+            </MudCardContent>
+            <MudCardActions>
+                <MudSkeleton Width="64px" Height="40px" Class="ml-2" />
+                <MudSkeleton Width="105px" Height="40px" Class="ml-3" />
+            </MudCardActions>
+            <MudOverlay Visible="visible" DarkBackground="true" Absolute="true">
+                <MudProgressCircular Color="Color.Secondary" Indeterminate="true" />
+            </MudOverlay>
+
+        }
+        else
+        {
+           @*  <MudScrollbar />
+            <div class="ma-0 border-solid border-1 mud-border-primary id1" style="height:800px; overflow: auto;">
+             *@    <MudTimeline TimelinePosition="TimelinePosition.Start" Modifiers="true" Style="margin:10px">
+
+                    @foreach (var a in _actividades)
+                    {
+                        <MudTimelineItem Size="Size.Small" Color="Color.Info" Elevation="25">
+                            <MudCard Outlined="true" Elevation="25">
+                                <MudCardContent>
+                                <MudText Typo="Typo.h6">@($"{a.CreateDate.ToShortDateString()}  | {a.CntctTime / 100:D2}:{a.CntctTime % 100:D2}   |") <strong>Autor: </strong> <MudChip T="string" Variant="Variant.Text" Color="Color.Info">@a.U_NAME</MudChip></MudText>
+                                    <MudText Typo="Typo.body2">@a.Notes</MudText>
+                                    @* <MudText Typo="Typo.body2">It is famous for Kopparberg Cider, now one of the best selling ciders in the UK and worldwide.</MudText> *@
+                                </MudCardContent>
+                            </MudCard>
+                        </MudTimelineItem>
+                    }
+
+                </MudTimeline>
+            @* </div> *@
+        }
+
+    </DialogContent>
+     <DialogActions>
+         <MudButton @onclick="Cancel" Color="Color.Dark">Cerrar</MudButton>
+    </DialogActions>
+</MudDialog>
+
+
+
+@code {
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; }
+    [Parameter]
+    public string CallID { get; set; }
+
+    public List<SAPTimeLineModel> _actividades { get; set; }
+    private bool visible;
+    private bool dataLoaded;
+
+    protected override async Task OnInitializedAsync()
+    {
+
+        await ObtenerTimeLine();
+
+    }
+    private async Task ObtenerTimeLine()
+    {
+        visible = true;
+        dataLoaded = false;
+        await Task.Delay(1000);
+        if (Convert.ToInt32(CallID) != 0)
+        {
+            _actividades = await SAPOSCL.GetListActividades(Convert.ToInt32(CallID), SAPCompanyService.GetCompany().company);
+
+        }
+        dataLoaded = true;
+        visible = false;
+        StateHasChanged();
+    }
+
+    private void Cancel()
+    {
+        MudDialog.Cancel();
+    }
+}

@@ -1,0 +1,173 @@
+﻿@page "/home"
+@inject ISAPOSCLService SAPOSCL
+@inject ISAPCompanyService SAPCompanyService
+@inject NavigationManager navigationManager
+@inject ISnackbar Snackbar
+
+@inject IDialogService DialogService
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="mud-spacing-y-2">
+    <MudGrid>
+        @foreach (var card in cards)
+        {
+            <MudItem xs="12" sm="6" md="4" lg="3">
+                <MudCard Class="elegant-card" onclick="@(()=> navigationManager.NavigateTo(card.Route))">
+                    <MudCardContent>
+                        <MudText Typo="Typo.h5" Class="mud-text-primary">@card.Title</MudText>
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary">@card.Description</MudText>
+                    </MudCardContent>
+                </MudCard>
+            </MudItem>
+        }
+    </MudGrid>
+</MudContainer>
+
+@* <MudButton OnClick="AbrirModalCliente" >Abrir Modal</MudButton> *@
+<style>
+    .elegant-card {
+    cursor: pointer;
+    transition: transform 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
+    border: 1px solid #e0e0e0;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #ffffff, #f8f8f8);
+    padding: 20px;
+    box-shadow: 0px 2px 10px rgba(0, 0, 0, 0.05);
+    position: relative;
+    overflow: hidden;
+    }
+
+    .elegant-card:hover {
+    transform: scale(1.05);
+    box-shadow: 0px 10px 20px rgba(0, 0, 0, 0.1);
+    background: linear-gradient(135deg, #ffffff, #f0f0f0);
+    }
+
+    .elegant-card:active {
+    transform: scale(0.98);
+    box-shadow: 0px 5px 15px rgba(0, 0, 0, 0.15);
+    }
+
+    .elegant-card::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.5), transparent);
+    transform: scale(0);
+    transition: transform 0.5s ease;
+    border-radius: 50%;
+    pointer-events: none;
+    }
+
+    .elegant-card:hover::before {
+    transform: scale(1);
+    }
+</style>
+@code {
+    #nullable enable
+    private string fileBase64 { get; set; }
+    private const string DefaultDragClass = "relative rounded-lg border-2 border-dashed pa-4 mt-4 mud-width-full mud-height-full";
+    private string _dragClass = DefaultDragClass;
+    private readonly List<string> _fileNames = new();
+    private string _fileExtension { get; set; }
+    private List<FileModel> _files { get; set; } = new();
+    private MudFileUpload<IReadOnlyList<IBrowserFile>>? _fileUpload;
+
+
+
+    private async Task AbrirModalCliente(){
+        var options = new DialogOptions { BackdropClick = false};
+
+        var parameters = new DialogParameters();
+        parameters.Add("cardCode", "");
+        var dialog = await DialogService.ShowAsync<OCRDModal>("Crear Cliente",parameters);
+        var result = await dialog.Result;
+
+        if (!result.Canceled)
+        {
+            //In a real world scenario we would reload the data from the source here since we "removed" it in the dialog already.
+          }
+    }
+
+    private List<CardModel> cards = new()
+    {
+        new CardModel { Id = 1, Title = "Gestión de OT", Description = "Creación y Manejo de las Órdenes de Trabajos", Route="/gestionot" },
+        // new CardModel { Id = 2, Title = "Facturación", Description = "Facturación Show Room, Anticipo, Estándar", Route="/facturacion" },
+        // new CardModel { Id = 3, Title = "KuDe", Description = "Consulta el KuDe de la Facturación Electrónica", Route="/facturacion" },
+    };
+
+    private class CardModel
+    {
+        public int Id { get; set; }
+        public string Title { get; set; }
+        public string Description { get; set; }
+        public string Route { get; set; }
+    }
+    private void CardClicked(int cardNumber)
+    {
+        Console.WriteLine($"Card {cardNumber} clicked");
+    }
+
+    private async Task ClearAsync()
+    {
+        await (_fileUpload?.ClearAsync() ?? Task.CompletedTask);
+        _files.Clear();
+        ClearDragClass();
+    }
+
+    private Task OpenFilePickerAsync()
+        => _fileUpload?.OpenFilePickerAsync() ?? Task.CompletedTask;
+
+    private async void OnInputFileChanged(InputFileChangeEventArgs e)
+    {
+        ClearDragClass();
+        var files = e.GetMultipleFiles();
+
+        foreach (var file in files)
+        {
+            using (MemoryStream ms = new MemoryStream())
+            {
+                // Copiar el contenido del archivo al MemoryStream
+                await files.First().OpenReadStream().CopyToAsync(ms);
+
+                // Obtener los bytes del MemoryStream
+                byte[] fileBytes = ms.ToArray();
+
+                // Convertir los bytes a una cadena Base64
+                string base64String = Convert.ToBase64String(fileBytes);
+
+                _files.Add(new FileModel()
+                    {
+                        Base64 = base64String,
+                        Extension = Path.GetExtension(e.File.Name).Replace(".", ""),
+                        Name = Path.GetFileNameWithoutExtension(e.File.Name)
+                    });
+
+            }
+
+        }
+        StateHasChanged();
+
+    }
+
+    private async void Upload()
+    {
+        // Upload the files here
+        var response = await SAPOSCL.AddAnexosOSCL(295065, SAPCompanyService.GetCompany().company, _files);
+        Snackbar.Configuration.PositionClass = Defaults.Classes.Position.TopCenter;
+        Snackbar.Add("TODO: Upload your files!");
+    }
+
+    private void SetDragClass()
+        => _dragClass = $"{DefaultDragClass} mud-border-primary";
+
+    private void ClearDragClass()
+        => _dragClass = DefaultDragClass;
+
+
+
+
+
+}

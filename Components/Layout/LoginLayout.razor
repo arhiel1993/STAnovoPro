@@ -1,0 +1,43 @@
+﻿@inherits LayoutComponentBase
+<MudThemeProvider Theme="MyCustomTheme" @rendermode="InteractiveServer" />
+<MudDialogProvider @rendermode="InteractiveServer" />
+<MudSnackbarProvider @rendermode="InteractiveServer" />
+<MudPopoverProvider @rendermode="InteractiveServer" />
+ 
+@Body
+@code {
+    MudTheme MyCustomTheme = new MudTheme()
+        {
+            // PaletteLight = new PaletteLight()
+            // {
+            //     Primary = "#B0BEC5", // Gris claro
+            //     Secondary = "#78909C", // Gris medio
+            //     Background = "#F5F5F5", // Fondo gris muy claro
+            //     AppbarBackground = "#424242", // Appbar gris oscuro
+            //     DrawerBackground = "#CFD8DC", // Drawer gris claro
+            //     Surface = "#EEEEEE", // Superficie gris claro
+            //     DrawerText = "#212121", // Texto de Drawer gris oscuro
+            //     AppbarText = "#FFFFFF", // Texto de Appbar blanco
+            //     TextPrimary = "#212121", // Texto principal gris muy oscuro
+            //     TextSecondary = "#757575" // Texto secundario gris medio
+            // },
+            PaletteLight = new PaletteLight()
+            {
+                Primary = "#FFFFFF", // Blanco como color principal, usado para elementos clave y fondos principales.
+                Secondary = "#E0E0E0", // Gris claro como color secundario, para contrastar con el blanco sin ser demasiado oscuro.
+                Background = "#F5F5F5", // Fondo gris muy claro para áreas de contenido, creando una ligera separación del blanco.
+                AppbarBackground = "#FFFFFF", // Blanco para la AppBar para mantener la coherencia del estilo ligero.
+                DrawerBackground = "#F5F5F5", // Gris muy claro para el fondo del Drawer, proporcionando un contraste suave con el blanco.
+                Surface = "#FFFFFF", // Blanco para superficies como tarjetas y paneles, asegurando un aspecto limpio y claro.
+                DrawerText = "#333333", // Gris oscuro para el texto del Drawer, garantizando buena legibilidad sobre el fondo claro.
+                AppbarText = "#333333", // Gris oscuro para el texto de la AppBar, asegurando un buen contraste con el fondo blanco.
+                TextPrimary = "#333333", // Gris oscuro para el texto principal, proporcionando un contraste claro contra el fondo blanco o gris muy claro.
+                TextSecondary = "#757575" // Gris medio para el texto secundario, para menos prominencia pero aún legible.
+            },
+            LayoutProperties = new LayoutProperties()
+            {
+                DefaultBorderRadius = "8px" // Bordes redondeados               
+            }
+            
+        };
+}

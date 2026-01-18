@@ -1,0 +1,36 @@
+﻿@inject ISAPCompanyService companyService
+<MudDialog Style="width: 700px; max-width:700px">
+    <TitleContent>
+        <MudTextField T="string" Placeholder="Search" Adornment="Adornment.Start" ValueChanged="@(s=> OnSearch(s))"
+        AdornmentIcon="@Icons.Material.Filled.Search" IconSize="Size.Medium" Class="mt-0"></MudTextField>
+    </TitleContent>
+    <DialogContent>
+        <MudTable Items="_clientes">
+            <HeaderContent>
+                <MudTh>Código</MudTh>
+                <MudTh>Nombres y Apellidos</MudTh>
+                <MudTh>RUC/CI</MudTh>                
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Código">@context.CardCode</MudTd>
+                <MudTd DataLabel="Nombres y Apellidos">@context.CardName</MudTd>
+                <MudTd DataLabel="RUC/CI">@context.LicTradNum</MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText>No se encontraron Registros</MudText>
+            </NoRecordsContent>
+            <LoadingContent>
+                <MudText>Cargando..</MudText>
+            </LoadingContent>
+        </MudTable>
+    </DialogContent>
+</MudDialog>
+@code {
+    private string searchString1 = "";
+    private List<SAPOCRDModel> _clientes { get; set; } = new();
+    private async void OnSearch(string text)
+    {
+        
+        StateHasChanged();
+    }
+}

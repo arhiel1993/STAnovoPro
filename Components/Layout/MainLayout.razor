@@ -1,0 +1,229 @@
+﻿@using Microsoft.AspNetCore.Components.Authorization
+@using MudExtensions.Utilities
+@using SAPbobsCOM
+
+@inject NavigationManager navigationManager
+@inherits LayoutComponentBase
+@inject AuthenticationStateProvider authStateProvider
+@inject ISAPUserService userService
+@inject ISAPCompanyService companyService
+@inject IGeneralUtilsService generalUtilsService
+@inject Blazored.LocalStorage.ILocalStorageService localStorage
+@inject NavigationManager Navigation
+@inject DataEnv DataEnvConfig
+@inject IJSRuntime jsRuntime
+@inject ISnackbar Snackbar
+
+@* Required *@
+<MudThemeProvider Theme="MyCustomTheme" @rendermode="InteractiveServer" />
+<MudPopoverProvider @rendermode="InteractiveServer" />
+
+@* Needed for dialogs *@
+<MudDialogProvider @rendermode="InteractiveServer" />
+
+@* Needed for snackbars *@
+<MudSnackbarProvider @rendermode="InteractiveServer" />
+<MudLayout>
+    <MudAppBar Elevation="1" Fixed="true" Dense="true" Style="background:unset">
+        <MudImage Src="images/logo-anovoV3.svg" Height="35" />
+        @* <MudIconButton Icon="@mudIcon" Color="Color.Inherit" Edge="Edge.Start" OnClick="@ToggleDrawer" /> *@
+        <MudSpacer />
+        <MudMenu Dense="true" TransformOrigin="Origin.TopCenter" AnchorOrigin="Origin.BottomCenter">
+            <ActivatorContent>
+                <MudChip T="String" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.Person" Color="Color.Dark">@user.NombreUsuario</MudChip>
+            </ActivatorContent>
+            <ChildContent>
+                <MudMenuItem OnClick="LogOut">Salir</MudMenuItem>
+            </ChildContent>
+        </MudMenu>
+    </MudAppBar>
+   @*  <MudDrawer @bind-Open="@_drawerOpen" Elevation="1" Style="top:0px">
+        <MudDrawerHeader>
+            <MudImage Src="images/logo-anovoV3.svg" />
+            <MudDivider />
+        </MudDrawerHeader>
+        <MudNavMenu Dense="true">
+            <MudNavLink Match="NavLinkMatch.All" Href="/gestionot">Gestión de OS</MudNavLink>
+            <MudNavGroup Title="Telefonía" Expanded="false">
+                <MudNavLink Href="/facturacion">Factura</MudNavLink>
+                <MudNavLink Href="/security">Security</MudNavLink>
+            </MudNavGroup>
+        </MudNavMenu>
+    </MudDrawer> *@
+    <MudMainContent Style="min-height:900px">
+        <MudContainer MaxWidth="MaxWidth.ExtraExtraLarge" Style="padding-top:0px">
+
+
+            <MudDialog @bind-Visible="@(_openDialog)" OnBackdropClick="BlockBackdropClick" Style="width:400px; height:150px">
+                <DialogContent>
+                    <div style="display:flex; justify-content: space-between; align-items:center">
+                        <MudTextM3 Typo="TypoM3.Body" Size="Size.Large" Style="font-size:large">Reconectando con SAP... Favor Espere...</MudTextM3>
+                        <MudProgressCircular Color="Color.Default" Indeterminate="true" />
+
+                    </div>
+
+                </DialogContent>
+                <DialogActions>
+                    @* <MudButton OnClick="Cancel">Cancel</MudButton>
+            <MudButton Color="Color.Primary" OnClick="Submit">Ok</MudButton> *@
+                </DialogActions>
+            </MudDialog>
+
+            @Body
+
+
+        </MudContainer>
+    </MudMainContent>
+</MudLayout>
+<style>
+    .mud-navmenu.mud-navmenu-default .mud-nav-link.active:not(.mud-nav-link-disabled) {
+    color: #b0bec5;
+    background-color: var(--mud-palette-action-default-hover);
+    }
+</style>
+
+@code {
+    [CascadingParameter] public Task<AuthenticationState> AuthenticationState { get; set; }
+    private bool _drawerOpen = false;
+    private string mudIcon { get; set; } = Icons.Material.Filled.Menu;
+    private bool _openDialog { get; set; } = false;
+    private SAPUserModel user { get; set; }
+    private bool _shouldExecuteAfterRender = false;
+    private MudDialog _MudDialog { get; set; } = new();
+    private readonly DialogOptions _backdropClick = new() { BackdropClick = false };
+    private bool isPrerendering;
+
+
+    private void BlockBackdropClick()
+    {
+        // Este método está vacío para bloquear el cierre al hacer clic en el backdrop
+        Console.WriteLine("Backdrop click bloqueado.");
+    }
+
+
+    protected override async Task OnAfterRenderAsync(bool _shouldExecuteAfterRender)
+    {
+        if (_shouldExecuteAfterRender)
+        {
+            _shouldExecuteAfterRender = false;
+            if (companyService.GetCompany() is null)
+            {
+                _openDialog = true;
+                StateHasChanged();
+                var dataLocalStorage = await localStorage.GetItemAsync<string>("data");
+
+                if (dataLocalStorage is null)
+                {
+                    _openDialog = false;
+                    Snackbar.Add($"No se pudo Re-establecer la conexión con SAP, favor iniciar sesión devuelta", Severity.Error);
+                    StateHasChanged();
+                    Navigation.NavigateTo("/");
+                    return;
+                }
+
+                var data = generalUtilsService.DecryptObject<DataEncrypt>(dataLocalStorage, DataEnvConfig.EncryptKey);
+
+                LoginModel loginModel = new()
+                    {
+                        Username = data.username,
+                        Password = data.password
+                    };
+                var loginReponse = companyService.Login(loginModel);
+                if (loginReponse.ErrorSAP is not null)
+                {
+
+                    Snackbar.Add($"Ha ocurrido un error:{loginReponse.CompanySAP.GetLastErrorCode()}-{loginReponse.CompanySAP.GetLastErrorDescription()}", Severity.Error);
+                    _openDialog = false;
+                    StateHasChanged();
+                    Navigation.NavigateTo("/");
+                }
+                else
+                {
+
+                    Snackbar.Add($"Conexión Re-establecida con SAP", Severity.Success);
+                    var _company = new CompanyModel
+                        {
+                            company = loginReponse.CompanySAP
+
+                        };
+
+                    companyService.SetCompany(_company);
+                    var user = new SAPUserModel
+                        {
+                            NombreUsuario = _company.company.UserName
+                        };
+                    userService.SetUser(user);
+                    DataEncrypt dataEncrypt = new();
+                    dataEncrypt.username = loginModel.Username;
+                    dataEncrypt.password = loginModel.Password;
+
+                    await localStorage.SetItemAsync("data", generalUtilsService.EncryptObject<DataEncrypt>(dataEncrypt, DataEnvConfig.EncryptKey));
+                    _openDialog = false;
+                }
+                // Llama a StateHasChanged si necesitas actualizar el estado del componente
+                StateHasChanged();
+
+            }
+        }
+    }
+    protected async override Task OnInitializedAsync()
+    {
+        user = userService.GetUser();         
+    }
+
+
+    private async void LogOut()
+    {
+        if (companyService.GetCompany().company is not null)
+        {
+            if (companyService.GetCompany().company.Connected)
+            {
+                companyService.GetCompany().company.Disconnect();
+                companyService.GetCompany().company = null;
+                navigationManager.NavigateTo("/");
+            }
+        }
+        await  localStorage.RemoveItemAsync("data");
+    }
+
+    private void ToggleDrawer()
+    {
+        _drawerOpen = !_drawerOpen;
+        if (_drawerOpen)
+        {
+            mudIcon = Icons.Material.Filled.MenuOpen;
+        }
+        else
+        {
+            mudIcon = Icons.Material.Filled.Menu;
+        }
+    }
+
+    MudTheme MyCustomTheme = new MudTheme()
+        {
+
+
+            PaletteLight = new PaletteLight()
+            {
+                Primary = "#FFFFFF", // Blanco como color principal, usado para elementos clave y fondos principales.
+                Secondary = "#E0E0E0",
+                Background = "#F5F5F5",
+                Surface = "#FFFFFF",
+                DrawerBackground = "#F5F5F5",
+                DrawerText = "#333333",
+                AppbarBackground = "#FFFFFF",
+                AppbarText = "#333333",
+                TextPrimary = "#333333",
+                TextSecondary = "#757575",
+                // Colores personalizados para el MudSelect
+                ActionDefault = "#333333", // Color del texto de la lista
+                ActionDisabledBackground = "#E0E0E0", // Fondo para elementos deshabilitados
+                ActionDisabled = "#757575", // Texto para elementos deshabilitados
+                PrimaryDarken = "#CCCCCC",  // Ajustar color en el hover
+            },
+            LayoutProperties = new LayoutProperties()
+            {
+                DefaultBorderRadius = "8px" // Bordes redondeados
+            }
+        };
+}

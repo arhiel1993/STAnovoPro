@@ -1,0 +1,153 @@
+﻿@using System.ComponentModel.DataAnnotations
+@inject ISnackbar Snackbar
+@inject ISAPOCRDService sapOCRDService
+@inject ISAPCompanyService companyService
+<MudDialog Style="width: 700px; max-width:700px">
+    <TitleContent>
+        <MudText Typo="Typo.h6">
+            @if (String.IsNullOrEmpty(cardCode))
+            {
+                <MudIcon Icon="@Icons.Material.Filled.PersonAdd" Class="mr-3 mb-n1" />
+                @("Crear Cliente")
+            }
+            else
+            {
+                <MudIcon Icon="@Icons.Material.Filled.Refresh" Class="mr-3 mb-n1" />
+
+                @($"Actualizar Cliente | {cardCode}")
+
+            }
+
+        </MudText>
+    </TitleContent>
+    <DialogContent>
+        <EditForm Model="@cliente" OnValidSubmit="Submit">
+            <DataAnnotationsValidator />
+            <MudGrid>
+                <MudItem xs="12" md="6">
+                    <MudTextField @bind-Value="@cliente.CardName" Label="Nombres y Apellidos" For="@(() => cliente.CardName)" Variant="Variant.Outlined" />
+                    <MudTextField @bind-Value="@cliente.E_Mail" Label="Email" For="@(() => cliente.E_Mail)"
+                    Variant="Variant.Outlined" />
+                    <MudSelect class="form-control" data-trigger
+                    name="choices-single-default" Style="margin-bottom:5px"
+                    id="choices-single-default" @bind-Value="@cliente.U_CRSI" Label="Situacion" For="@(() => cliente.U_CRSI)" Variant="Variant.Outlined" Dense="true">
+
+                        <MudSelectItem Value="@("CONTRIBUYENTE")">@("Proveedores Contribuyentes")</MudSelectItem>
+                        <MudSelectItem Value="@("NO_CONTRIBUYENTE")">@("Proveedores No Contribuyentes")</MudSelectItem>
+                        <MudSelectItem Value="@("NO_RESIDENTE")">@("Proveedores no residentes en el país")</MudSelectItem>
+
+
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12" md="6">
+                    <MudTextField @bind-Value="@cliente.LicTradNum" For="@(() => cliente.LicTradNum)" Label="RUC/CI" Variant="Variant.Outlined" />
+                    <MudTextField @bind-Value="@cliente.Phone1" Label="Teléfono" Variant="Variant.Outlined" For="@(() => cliente.Phone1)" />
+                    <MudSelect class="form-control" data-trigger Label="Tipo Identificación" Style="margin-bottom:5px" Required="true"
+                    name="choices-single-default"
+                    id="choices-single-default" @bind-Value="@cliente.U_CRID" For="@(() => cliente.U_CRID)" Variant="Variant.Outlined" Dense="true">
+
+                        <MudSelectItem Value="@("CARNE_RESIDENCIA")">@("Carnet de Residencia para Extranjeros")</MudSelectItem>
+                        <MudSelectItem Value="@("CEDULA")">@("Cedula de Identidad Nacional")</MudSelectItem>
+                        <MudSelectItem Value="@("DIPLOMATICO")">@("Diplomatico")</MudSelectItem>
+                        <MudSelectItem Value="@("IDENTIFICACION_FISCAL_EX")">@("Identificación Fiscal Extranjero")</MudSelectItem>
+                        <MudSelectItem Value="@("PASAPORTE")">@("Pasaporte")</MudSelectItem>
+                        <MudSelectItem Value="@("IDENTIFICACION_TRIBUTARIA")">@("RUC")</MudSelectItem>
+                        <MudSelectItem Value="@("SIN_NOMBRE")">@("Sin Nombre")</MudSelectItem>
+
+                    </MudSelect>
+
+                </MudItem>
+                <MudItem xs="12" md="12">
+                    <MudTextField @bind-Value="@cliente.Address" Label="Dirección" Variant="Variant.Outlined" />
+                </MudItem>
+            </MudGrid>
+            <div style="display:flex;justify-content:space-between; margin-top:10px; margin-bottom:20px">
+                <MudButton OnClick="Cancel" Color="Color.Error" Variant="Variant.Filled">Cancelar</MudButton>
+
+                @if (String.IsNullOrEmpty(cardCode))
+                {
+                    <ButtonLoading procesando="_procesando" TextLoading="Creando" TextChildContent="Crear" />
+                }
+                else
+                {
+                    <ButtonLoading procesando="_procesando" TextLoading="Actualizando" TextChildContent="Actualizar" />
+                }
+
+
+
+            </div>
+
+        </EditForm>
+    </DialogContent>
+    @*  <DialogActions>
+
+
+    </DialogActions> *@
+</MudDialog>
+<style>
+    .mud-primary-hover {
+    background-color: #CCCCCC !important; /* Color de fondo al hacer hover */
+    color: #333333 !important; /* Color del texto al hacer hover */
+    }
+
+
+    .mud-primary-text {
+    color: #333333; /* Color de texto por defecto */
+    }
+
+
+
+</style>
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; }
+
+    [Parameter]
+    public SAPOCRDModel cliente { get; set; } = new SAPOCRDModel();
+    [Parameter]
+    public string cardCode { get; set; } = "";
+    private bool _procesando { get; set; } = false;
+    private MudForm form;
+    private void Cancel() => MudDialog.Cancel();
+
+    protected async override Task OnInitializedAsync()
+    {
+        if (!String.IsNullOrEmpty(cardCode))
+        {
+            cliente = await sapOCRDService.GetCliente(companyService.GetCompany().company, cardCode);
+
+        }
+
+    }
+
+
+    private async Task Submit()
+    {
+        if (!String.IsNullOrEmpty(cardCode))
+        {
+
+            var response = await sapOCRDService.UpdateCliente(companyService.GetCompany().company, cliente);
+            if (response.error is not null)
+            {
+                Snackbar.Add($"Ocurrió un error: {response.error.codeError} - {response.error.messageError}", Severity.Error);
+            }else{
+                Snackbar.Add($"Se ha actualizado correctamente", Severity.Success);
+
+            }
+        }else{
+            var response = await sapOCRDService.AddCliente(companyService.GetCompany().company, cliente);
+            if (response.error is not null)
+            {
+                Snackbar.Add($"Ocurrió un error: {response.error.codeError} - {response.error.messageError}", Severity.Error);
+            }
+            else
+            {
+                Snackbar.Add($"Cliente Creado Correctamente", Severity.Success);
+
+            }
+        }
+
+       
+        MudDialog.Close(DialogResult.Ok(cliente.CardCode));
+    }
+}

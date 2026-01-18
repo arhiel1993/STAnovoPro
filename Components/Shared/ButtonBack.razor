@@ -1,0 +1,8 @@
+﻿@inject NavigationManager Navigation
+<div style="display:flex; justify-content:start; align-items:center">
+    <MudTooltip Text="Volver" Arrow="true" Placement="Placement.Right">
+        <MudIconButton Style="margin-right:5px;height:40px" Icon="@Icons.Material.Filled.ArrowBackIos" Variant="Variant.Filled" Color="Color.Dark" Size="Size.Medium" OnClick="@(()=>Navigation.NavigateTo("/home"))" />
+    </MudTooltip>
+
+    @*  <MudText Style="vertical-align:middle" Typo="Typo.subtitle1">Volver</MudText> *@
+</div>

@@ -1,0 +1,72 @@
+﻿@inject IJSRuntime JS
+ 
+
+<MudDialog>
+    <DialogContent>
+        <div id="map" style="height: 800px "></div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton @onclick="ConfirmLocation" Color="Color.Dark" Variant="Variant.Outlined">Confirmar Ubicación</MudButton>
+        <MudButton @onclick="Cancel" Color="Color.Dark">Cancelar</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; }
+    private string address;
+    private double lat;
+    private double lng;
+    private double selectedLat;
+    private double selectedLng;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            var dotNetRef = DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("initializeMap", dotNetRef);
+
+            if (lat != 0 && lng != 0)
+            {
+                await JS.InvokeVoidAsync("L.marker([lat, lng]).addTo(map);");
+            }
+        }
+    }
+
+    [JSInvokable]
+    public async Task<string> OnMapClick(double lat, double lng)
+    {
+        selectedLat = lat;
+        selectedLng = lng;
+        address = await GetAddressFromCoordinates(lat, lng);
+        StateHasChanged();
+        return address;
+    }
+
+    private async Task<string> GetAddressFromCoordinates(double lat, double lng)
+    {
+        using var client = new HttpClient();
+        client.DefaultRequestHeaders.Add("User-Agent", "YourAppName/1.0");
+        string url = $"https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat={lat.ToString().Replace(",", ".")}&lon={lng.ToString().Replace(",", ".")}";
+        var response = await client.GetAsync(url);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new HttpRequestException($"Error: {response.StatusCode}");
+        }
+
+        var json = await response.Content.ReadAsStringAsync();
+        dynamic data = Newtonsoft.Json.JsonConvert.DeserializeObject(json);
+        return data.display_name;
+    }
+
+    private void ConfirmLocation()
+    {
+        MudDialog.Close(DialogResult.Ok(new { Lat = selectedLat, Lng = selectedLng, Address = address }));
+    }
+
+    private void Cancel()
+    {
+        MudDialog.Cancel();
+    }
+}

@@ -1,0 +1,20 @@
+﻿<MudLoadingButton @bind-Loading="procesando" LoadingAdornment="Adornment.Start" LoadingCircularColor="Color.Primary"  ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Dark">
+    <LoadingContent>
+        @TextLoading
+    </LoadingContent>
+
+    <ChildContent>
+        @TextChildContent
+    </ChildContent>
+</MudLoadingButton>
+
+@code {
+    [Parameter]
+    public bool procesando { get; set; }
+
+    [Parameter]
+    public string TextLoading { get; set; }
+
+    [Parameter]
+    public string TextChildContent { get; set; }
+}
